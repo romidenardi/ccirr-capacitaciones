@@ -75,3 +75,10 @@
   font-family: inherit;
   white-space: pre-wrap;
 }
+
+.mi__certificado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}

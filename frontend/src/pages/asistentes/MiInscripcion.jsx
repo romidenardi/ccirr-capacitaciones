@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { getMiInscripcion, urlMaterial } from '../../api/publico.api.js';
+import { getMiInscripcion, urlCertificado, urlMaterial } from '../../api/publico.api.js';
 import { mensajeDeError } from '../../api/axios.js';
 import {
   formatearCosto,
@@ -115,13 +115,22 @@ function MiInscripcion() {
         </div>
       )}
 
-      {capacitacion.entregaCertificado && (
+      {(capacitacion.entregaCertificado || datos.certificado) && (
         <div className="mi__bloque">
           <h2>Certificado</h2>
-          <p className="texto-suave">
-            Cuando termine la capacitación, si alcanzaste la asistencia mínima, vas a poder descargar tu certificado
-            acá. Te avisamos por mail.
-          </p>
+          {datos.certificado ? (
+            <div className="mi__certificado">
+              <a href={urlCertificado(token)} className="boton">
+                Descargar mi certificado
+              </a>
+              <span className="texto-suave">Código de validación: {datos.certificado.codigo}</span>
+            </div>
+          ) : (
+            <p className="texto-suave">
+              Cuando termine la capacitación, si alcanzaste la asistencia mínima, vas a poder descargar tu certificado
+              acá. Te avisamos por mail.
+            </p>
+          )}
         </div>
       )}
     </section>

@@ -39,6 +39,7 @@ const Inscripcion = sequelize.define(
     tokenAcceso: { type: DataTypes.STRING(64), allowNull: false, unique: true },
     // Código que se imprime en el certificado para validarlo
     codigoCertificado: { type: DataTypes.STRING(20), allowNull: true, unique: true },
+    certificadoEmitidoAt: { type: DataTypes.DATE, allowNull: true },
     // Cuándo aceptó el uso de sus datos personales
     consentimientoAt: { type: DataTypes.DATE, allowNull: true },
   },

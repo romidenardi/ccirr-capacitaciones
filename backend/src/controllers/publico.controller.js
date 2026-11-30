@@ -10,6 +10,9 @@ import { notificarInscripcion } from '../services/notificaciones.service.js';
 import { resolverCampos } from '../utils/camposFormulario.js';
 import { aRespuesta as materialPublico, enviarArchivo } from './material.controller.js';
 import { estaHabilitada } from '../services/notificaciones.service.js';
+import { enviarPdf } from './certificado.controller.js';
+import { buscarPorCodigo } from '../services/certificados.service.js';
+import { normalizarCodigo } from '../utils/certificado.js';
 
 // Lo que ve cualquier persona de una capacitación publicada. El link virtual NO se muestra acá:
 // llega solo a las personas inscriptas (por mail y en su acceso personal).
@@ -268,6 +271,37 @@ export const getMiInscripcion = asyncHandler(async (req, res) => {
       linkVirtual: habilitada ? c.linkVirtual : null,
     })),
     materiales: materiales.map(materialPublico),
+    certificado: inscripcion.codigoCertificado
+      ? { codigo: inscripcion.codigoCertificado, emitidoAt: inscripcion.certificadoEmitidoAt }
+      : null,
+  });
+});
+
+export const descargarMiCertificado = asyncHandler(async (req, res) => {
+  const inscripcion = await buscarPorToken(req.params.token);
+  if (!inscripcion.codigoCertificado) throw httpError('Tu certificado todavía no está disponible.', 404);
+  const capacitacion = await Capacitacion.findByPk(inscripcion.capacitacionId);
+  await enviarPdf(res, capacitacion, inscripcion, { descarga: true });
+});
+
+// Validación pública de un certificado: muestra lo justo para comprobar que es auténtico
+export const validarCertificado = asyncHandler(async (req, res) => {
+  const codigo = normalizarCodigo(req.params.codigo);
+  const inscripcion = /^CCIRR-\d{2}-[A-Z0-9]{6}$/.test(codigo) ? await buscarPorCodigo(codigo) : null;
+  if (!inscripcion) return res.json({ valido: false, codigo });
+  const clases = await Clase.findAll({
+    where: { capacitacionId: inscripcion.capacitacionId },
+    attributes: ['fecha'],
+    order: [['fecha', 'ASC']],
+  });
+  res.json({
+    valido: true,
+    codigo,
+    nombre: `${inscripcion.nombre} ${inscripcion.apellido}`,
+    capacitacion: inscripcion.Capacitacion.nombre,
+    desde: clases[0]?.fecha ?? null,
+    hasta: clases.at(-1)?.fecha ?? null,
+    emitidoAt: inscripcion.certificadoEmitidoAt,
   });
 });
 

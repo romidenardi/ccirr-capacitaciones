@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getInscripciones, marcarAsistencia } from '../../api/inscripciones.api.js';
+import { emitirCertificados } from '../../api/certificados.api.js';
 import { mensajeDeError } from '../../api/axios.js';
 import Pestanas from '../../components/capacitaciones/Pestanas.jsx';
 import { formatearFechaCorta } from '../../utils/formato.js';
@@ -16,6 +17,8 @@ function Asistencia() {
   const { id } = useParams();
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [emitiendo, setEmitiendo] = useState(false);
 
   useEffect(() => {
     getInscripciones(id)
@@ -49,6 +52,29 @@ function Asistencia() {
     }
   };
 
+  // Habilitada (sin costo o pago confirmado) y con la asistencia mínima: puede recibir certificado
+  const habilitada = (i) => ['sin_costo', 'confirmado'].includes(i.estadoVisible);
+  const listos = datos
+    ? datos.inscripciones.filter((i) => habilitada(i) && i.asistencia.cumple && !i.codigoCertificado)
+    : [];
+  const emitidos = datos ? datos.inscripciones.filter((i) => i.codigoCertificado).length : 0;
+
+  const emitir = async () => {
+    const n = listos.length;
+    if (!window.confirm(`¿Emitir ${n} ${n === 1 ? 'certificado' : 'certificados'} y avisar por mail?`)) return;
+    setEmitiendo(true);
+    setError('');
+    try {
+      const r = await emitirCertificados(id);
+      setAviso(`Se emitieron ${r.emitidos} ${r.emitidos === 1 ? 'certificado' : 'certificados'}.`);
+      setDatos(await getInscripciones(id));
+    } catch (err) {
+      setError(mensajeDeError(err));
+    } finally {
+      setEmitiendo(false);
+    }
+  };
+
   if (!datos) return error ? <p className="mensaje-error">{error}</p> : <p className="texto-suave">Cargando…</p>;
 
   const { capacitacion, inscripciones } = datos;
@@ -65,8 +91,27 @@ function Asistencia() {
       <Pestanas id={id} inscriptos={capacitacion.inscriptos} />
 
       {capacitacion.entregaCertificado && (
+        <div className="asistencia__certificados">
+          <p className="gestion__resumen">
+            <strong>Certificados:</strong> {emitidos} {emitidos === 1 ? 'emitido' : 'emitidos'}
+            {listos.length > 0 &&
+              `, ${listos.length} ${listos.length === 1 ? 'persona lista' : 'personas listas'} para emitir`}
+            .
+          </p>
+          <button type="button" className="boton" onClick={emitir} disabled={listos.length === 0 || emitiendo}>
+            {emitiendo ? 'Emitiendo…' : `Emitir certificados${listos.length ? ` (${listos.length})` : ''}`}
+          </button>
+        </div>
+      )}
+      {aviso && (
+        <p className="mensaje-ok" role="status">
+          {aviso}
+        </p>
+      )}
+      {capacitacion.entregaCertificado && (
         <p className="texto-suave">
-          Para el certificado hace falta el {capacitacion.asistenciaMinima}% de asistencia: al menos{' '}
+          Para el certificado hace falta tener la inscripción habilitada (sin costo o con el pago confirmado) y el{' '}
+          {capacitacion.asistenciaMinima}% de asistencia: al menos{' '}
           {Math.ceil((clases.length * capacitacion.asistenciaMinima) / 100)} de {clases.length}{' '}
           {clases.length === 1 ? 'clase' : 'clases'}.
         </p>
@@ -131,8 +176,14 @@ function Asistencia() {
                   </td>
                   {capacitacion.entregaCertificado && (
                     <td>
-                      {i.asistencia.cumple ? (
-                        <span className="estado estado--publicada">Sí</span>
+                      {i.codigoCertificado ? (
+                        <span className="estado estado--publicada">Emitido</span>
+                      ) : i.asistencia.cumple && habilitada(i) ? (
+                        <span className="estado estado--atencion">Listo</span>
+                      ) : i.asistencia.cumple ? (
+                        <span className="texto-suave" title="Falta confirmar el pago">
+                          Pago pendiente
+                        </span>
                       ) : (
                         <span className="texto-suave">No</span>
                       )}

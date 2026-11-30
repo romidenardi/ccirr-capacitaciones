@@ -23,6 +23,8 @@ import { RESTRICCIONES } from '../../utils/camposFormulario.js';
 import { formatearCosto, formatearFechaCorta } from '../../utils/formato.js';
 import { formatearCuit } from '../../utils/empresaForm.js';
 import { ESTADOS_MAIL, TIPOS_MAIL, fechaHora } from '../../utils/mails.js';
+import { anularCertificado, emitirCertificado, getCertificado } from '../../api/certificados.api.js';
+import { descargar } from '../../utils/archivosNavegador.js';
 import './CapacitacionForm.css';
 import './GestionInscriptos.css';
 
@@ -136,6 +138,44 @@ function InscripcionDetalle() {
 
   const verComprobante = () =>
     abrirEnPestana(() => getComprobante(inscripcionId)).catch((err) => setError(mensajeDeError(err)));
+
+  const recargar = () => getInscripcion(inscripcionId).then(setInscripcion);
+
+  const emitirUno = async () => {
+    const cumple = inscripcion.asistencia.cumple && ['sin_costo', 'confirmado'].includes(inscripcion.estadoVisible);
+    const advertencia = cumple
+      ? ''
+      : ' Esta persona no cumple las condiciones (asistencia mínima y pago), pero se lo vas a emitir igual.';
+    if (!window.confirm(`¿Emitir el certificado y avisarle por mail?${advertencia}`)) return;
+    setError('');
+    try {
+      await emitirCertificado(inscripcionId);
+      await recargar();
+      setAviso('Certificado emitido.');
+      refrescar();
+    } catch (err) {
+      setError(mensajeDeError(err));
+    }
+  };
+
+  const anular = async () => {
+    if (!window.confirm('¿Anular el certificado? Su código deja de ser válido y ya no se puede descargar.')) return;
+    try {
+      await anularCertificado(inscripcionId);
+      await recargar();
+      setAviso('Certificado anulado.');
+    } catch (err) {
+      setError(mensajeDeError(err));
+    }
+  };
+
+  const bajarCertificado = async () => {
+    try {
+      descargar(await getCertificado(inscripcionId), `certificado-${inscripcion.apellido}-${inscripcion.nombre}.pdf`);
+    } catch (err) {
+      setError(mensajeDeError(err));
+    }
+  };
 
   const eliminar = async () => {
     const nombre = `${inscripcion.nombre} ${inscripcion.apellido}`;
@@ -286,6 +326,35 @@ function InscripcionDetalle() {
             </p>
             <Link to={`/admin/capacitaciones/${capacitacionId}/asistencia`}>Ir a la grilla de asistencia</Link>
           </div>
+
+          {inscripcion.capacitacion.entregaCertificado && (
+            <div className="ficha__panel">
+              <h2>Certificado</h2>
+              {inscripcion.codigoCertificado ? (
+                <>
+                  <p className="ficha__fila">
+                    Emitido el {formatearFechaCorta(inscripcion.certificadoEmitidoAt.slice(0, 10))}. Código de
+                    validación: <strong>{inscripcion.codigoCertificado}</strong>
+                  </p>
+                  <div className="ficha__fila">
+                    <button type="button" className="boton boton--secundario boton--chico" onClick={bajarCertificado}>
+                      Descargar certificado
+                    </button>
+                    <button type="button" className="clase__accion clase__accion--quitar" onClick={anular}>
+                      Anular certificado
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="ficha__fila">
+                  <span className="texto-suave">Todavía no tiene certificado.</span>
+                  <button type="button" className="clase__accion" onClick={emitirUno}>
+                    Emitir certificado
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="ficha__panel">
             <h2>Mails</h2>

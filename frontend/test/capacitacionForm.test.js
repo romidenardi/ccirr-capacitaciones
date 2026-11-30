@@ -10,6 +10,8 @@ import {
   usaLugar,
   usaLink,
   linkInscripcion,
+  configCertificado,
+  alternar,
 } from '../src/utils/capacitacionForm.js';
 
 test('aFormulario convierte capacitación y clases en valores de formulario', () => {
@@ -79,4 +81,19 @@ test('qué modalidades usan lugar y link', () => {
 
 test('linkInscripcion arma el link público', () => {
   assert.equal(linkInscripcion('taller', 'https://x.ar'), 'https://x.ar/inscripcion/taller');
+});
+
+test('configCertificado usa los firmantes por defecto si no hay configuración', () => {
+  const firmantes = [
+    { id: 'a', porDefecto: true },
+    { id: 'b', porDefecto: false },
+  ];
+  assert.deepEqual(configCertificado(null, firmantes), { firmantes: ['a'], logos: [] });
+  assert.deepEqual(configCertificado({ firmantes: ['b'], logos: [] }, firmantes).firmantes, ['b']);
+});
+
+test('alternar agrega o quita respetando el orden de la lista', () => {
+  const todos = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  assert.deepEqual(alternar(['c'], 'a', todos), ['a', 'c']);
+  assert.deepEqual(alternar(['a', 'c'], 'a', todos), ['c']);
 });

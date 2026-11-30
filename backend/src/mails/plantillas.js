@@ -234,6 +234,29 @@ export const mailMaterial = ({ inscripcion, capacitacion, materiales, urlPersona
   return { asunto, html, texto };
 };
 
+// ---------- Certificado ----------
+
+export const mailCertificado = ({ inscripcion, capacitacion, urlPersonal }) => {
+  const asunto = `Tu certificado: ${capacitacion.nombre}`;
+  const html = base({
+    titulo: `${inscripcion.nombre}, ya está tu certificado`,
+    cuerpo:
+      parrafo(
+        `Gracias por participar de <strong>${escapar(capacitacion.nombre)}</strong>. Ya podés descargar tu certificado de asistencia.`,
+      ) +
+      boton('Descargar mi certificado', urlPersonal) +
+      parrafo(
+        `<span style="color:#5f5f5f;font-size:14px;">Código de validación: <strong>${escapar(inscripcion.codigoCertificado)}</strong>. Con ese código, cualquier persona puede comprobar que el certificado es auténtico.</span>`,
+      ),
+  });
+  const texto = [
+    `${inscripcion.nombre}, ya está tu certificado.`,
+    `Gracias por participar de ${capacitacion.nombre}. Ya podés descargar tu certificado de asistencia: ${urlPersonal}`,
+    `Código de validación: ${inscripcion.codigoCertificado}`,
+  ].join('\n\n');
+  return { asunto, html, texto };
+};
+
 // ---------- Usuarios ----------
 
 export const mailUsuario = ({ nombre, email, passwordTemporal, urlIngreso, motivo }) => {

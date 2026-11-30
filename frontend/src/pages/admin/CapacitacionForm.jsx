@@ -10,7 +10,9 @@ import { mensajeDeError } from '../../api/axios.js';
 import {
   aEnvio,
   aFormulario,
+  alternar,
   clasesRequeridas,
+  configCertificado,
   linkInscripcion,
   tieneCosto,
   valoresIniciales,
@@ -18,6 +20,8 @@ import {
 import ClasesEditor from '../../components/capacitaciones/ClasesEditor.jsx';
 import Pestanas from '../../components/capacitaciones/Pestanas.jsx';
 import { CAMPOS, MODOS, requiereOrganizacion } from '../../utils/camposFormulario.js';
+import { getFirmantes, getLogos, getVistaPrevia } from '../../api/certificados.api.js';
+import { abrirEnPestana } from '../../utils/archivosNavegador.js';
 import './CapacitacionForm.css';
 
 // Alta (/admin/capacitaciones/nueva) y edición (/admin/capacitaciones/:id) de una capacitación
@@ -54,6 +58,29 @@ function CapacitacionForm() {
     setAviso('');
   };
 
+  // Firmantes y logos disponibles para el certificado
+  const [firmantes, setFirmantes] = useState([]);
+  const [logos, setLogos] = useState([]);
+  useEffect(() => {
+    Promise.all([getFirmantes(), getLogos()])
+      .then(([f, l]) => {
+        setFirmantes(f);
+        setLogos(l);
+      })
+      .catch(() => {});
+  }, []);
+
+  const certificado = configCertificado(form.certificadoConfig, firmantes);
+  const cambiarCertificado = (tipo, id, todos) => {
+    setForm((actual) => {
+      const config = configCertificado(actual.certificadoConfig, firmantes);
+      return { ...actual, certificadoConfig: { ...config, [tipo]: alternar(config[tipo], id, todos) } };
+    });
+    setAviso('');
+  };
+
+  const verVistaPrevia = () => abrirEnPestana(() => getVistaPrevia(id)).catch((err) => setError(mensajeDeError(err)));
+
   const cambiarCampoFormulario = (campo, modo) => {
     setForm((actual) => ({ ...actual, camposFormulario: { ...actual.camposFormulario, [campo]: modo } }));
     setAviso('');
@@ -71,10 +98,10 @@ function CapacitacionForm() {
     setGuardando(true);
     try {
       if (esNueva) {
-        const creada = await createCapacitacion(aEnvio(form));
+        const creada = await createCapacitacion(aEnvio({ ...form, certificadoConfig: certificado }));
         navigate(`/admin/capacitaciones/${creada.id}`, { replace: true, state: { creada: true } });
       } else {
-        const actualizada = await updateCapacitacion(id, aEnvio(form));
+        const actualizada = await updateCapacitacion(id, aEnvio({ ...form, certificadoConfig: certificado }));
         setCapacitacion(actualizada);
         setForm(aFormulario(actualizada));
         setAviso('Cambios guardados.');
@@ -281,6 +308,61 @@ function CapacitacionForm() {
             </label>
           )}
         </fieldset>
+
+        {form.entregaCertificado && (
+          <fieldset className="cap-form__seccion">
+            <legend>Certificado</legend>
+            <div className="cap-form__ancho">
+              <span className="campo__etiqueta">Firmantes</span>
+              {firmantes.length === 0 ? (
+                <p className="campo__ayuda">
+                  No hay firmantes cargados. Agregalos en <Link to="/admin/certificados">Certificados</Link>.
+                </p>
+              ) : (
+                <div className="cap-form__opciones">
+                  {firmantes.map((f) => (
+                    <label key={f.id} className="casilla">
+                      <input
+                        type="checkbox"
+                        checked={certificado.firmantes.includes(f.id)}
+                        onChange={() => cambiarCertificado('firmantes', f.id, firmantes)}
+                      />
+                      {f.nombre} <span className="texto-suave">({f.cargo})</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            {logos.length > 0 && (
+              <div className="cap-form__ancho">
+                <span className="campo__etiqueta">Logos adicionales</span>
+                <div className="cap-form__opciones">
+                  {logos.map((l) => (
+                    <label key={l.id} className="casilla">
+                      <input
+                        type="checkbox"
+                        checked={certificado.logos.includes(l.id)}
+                        onChange={() => cambiarCertificado('logos', l.id, logos)}
+                      />
+                      {l.nombre}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="campo__ayuda cap-form__ancho">
+              El logo del CCIRR va siempre. Hasta 4 firmantes.
+              {!esNueva && ' La vista previa muestra lo último guardado.'}
+            </p>
+            {!esNueva && (
+              <div className="cap-form__ancho">
+                <button type="button" className="boton boton--secundario boton--chico" onClick={verVistaPrevia}>
+                  Ver vista previa del certificado
+                </button>
+              </div>
+            )}
+          </fieldset>
+        )}
 
         <fieldset className="cap-form__seccion">
           <legend>Estado</legend>

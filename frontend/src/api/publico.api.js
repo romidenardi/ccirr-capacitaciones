@@ -11,3 +11,6 @@ export const getMiInscripcion = (token) => api.get(`/publico/mi-inscripcion/${to
 // Descarga directa (no necesita sesión: el token es la llave)
 export const urlMaterial = (token, materialId) =>
   `${import.meta.env.VITE_API_URL}/publico/mi-inscripcion/${token}/materiales/${materialId}`;
+export const urlCertificado = (token) => `${import.meta.env.VITE_API_URL}/publico/mi-inscripcion/${token}/certificado`;
+export const validarCertificado = (codigo) =>
+  api.get(`/publico/certificados/${encodeURIComponent(codigo)}`).then((res) => res.data);

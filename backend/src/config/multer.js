@@ -11,3 +11,9 @@ export const subirMaterial = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 25 * 1024 * 1024, files: 1, fields: 10 },
 }).single('archivo');
+
+// Imágenes para certificados (firmas y logos): una imagen de hasta 5 MB
+export const subirImagen = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 10 },
+}).single('imagen');

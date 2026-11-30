@@ -7,6 +7,8 @@ import {
   crearInscripcion,
   getMiInscripcion,
   descargarMiMaterial,
+  descargarMiCertificado,
+  validarCertificado,
 } from '../controllers/publico.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { subirComprobante } from '../config/multer.js';
@@ -78,5 +80,7 @@ router.post(
 
 router.get('/mi-inscripcion/:token', limiteAcceso, getMiInscripcion);
 router.get('/mi-inscripcion/:token/materiales/:materialId', limiteAcceso, descargarMiMaterial);
+router.get('/mi-inscripcion/:token/certificado', limiteAcceso, descargarMiCertificado);
+router.get('/certificados/:codigo', limiteCuit, param('codigo').isLength({ max: 30 }), validate, validarCertificado);
 
 export default router;

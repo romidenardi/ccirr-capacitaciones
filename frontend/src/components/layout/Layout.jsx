@@ -22,6 +22,7 @@ function Layout() {
                 <NavLink to="/admin/empresas">Empresas</NavLink>
                 <NavLink to="/admin/usuarios">Usuarios</NavLink>
                 <NavLink to="/admin/mails">Mails</NavLink>
+                <NavLink to="/admin/certificados">Certificados</NavLink>
                 <NavLink to="/cuenta/contrasena" title={`Sesión de ${usuario.nombre}`}>
                   Mi contraseña
                 </NavLink>
@@ -33,6 +34,7 @@ function Layout() {
               <>
                 <NavLink to="/mi-inscripcion">Mi inscripción</NavLink>
                 <NavLink to="/acceso-empresas">Acceso empresas</NavLink>
+                <NavLink to="/validar">Validar certificado</NavLink>
                 <NavLink to="/login">Ingresar</NavLink>
               </>
             )}

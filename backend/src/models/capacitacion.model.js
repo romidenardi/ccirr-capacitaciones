@@ -30,6 +30,8 @@ const Capacitacion = sequelize.define(
     // Qué campos pide el formulario público y cuáles son obligatorios (ver utils/camposFormulario.js).
     // null = valores por defecto.
     camposFormulario: { type: DataTypes.JSON, allowNull: true },
+    // Certificado: { firmantes: [ids en orden], logos: [ids] }. null = firmantes por defecto, sin logos extra.
+    certificadoConfig: { type: DataTypes.JSON, allowNull: true },
     estado: { type: DataTypes.ENUM(...ESTADOS_CAPACITACION), allowNull: false, defaultValue: 'borrador' },
   },
   { tableName: 'capacitaciones' },

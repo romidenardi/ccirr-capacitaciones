@@ -9,6 +9,7 @@ import {
   mailRecordatorio,
   mailUsuario,
   mailMaterial,
+  mailCertificado,
 } from '../mails/plantillas.js';
 import { inicioDeClase } from '../mails/formato.js';
 
@@ -170,3 +171,12 @@ export const notificarMaterial = async (capacitacionId) => {
   }
   return inscripciones.length;
 };
+
+// ---------- Certificado ----------
+
+export const notificarCertificado = async (inscripcion, capacitacion) =>
+  registrar(
+    'certificado',
+    inscripcion,
+    mailCertificado({ inscripcion, capacitacion, urlPersonal: urlPersonal(inscripcion) }),
+  );

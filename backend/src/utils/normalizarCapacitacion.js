@@ -52,6 +52,15 @@ export const normalizarCapacitacion = (datos, actual = {}) => {
     limpio.camposFormulario = resolverCampos({ ...anterior, ...limpio });
   }
 
+  // Certificado: solo listas de ids (firmantes en el orden elegido, logos)
+  if ('certificadoConfig' in limpio && limpio.certificadoConfig) {
+    const ids = (lista) => (Array.isArray(lista) ? lista.filter((x) => typeof x === 'string').slice(0, 10) : []);
+    limpio.certificadoConfig = {
+      firmantes: ids(limpio.certificadoConfig.firmantes),
+      logos: ids(limpio.certificadoConfig.logos),
+    };
+  }
+
   const exclusivo = limpio.exclusivoSocios ?? actual.exclusivoSocios;
   if (exclusivo) limpio.costoNoSocios = null;
 

@@ -57,6 +57,7 @@ export const VALORES_INICIALES = {
   cupo: '',
   estado: 'borrador',
   camposFormulario: { ...CAMPOS_POR_DEFECTO },
+  certificadoConfig: null, // null = todavía sin elegir: se completa con los firmantes por defecto
   clases: [],
 };
 
@@ -91,6 +92,7 @@ export const aFormulario = (c) => ({
   cupo: numero(c.cupo),
   estado: c.estado || 'borrador',
   camposFormulario: resolverCampos(c),
+  certificadoConfig: c.certificadoConfig ?? null,
   clases: (c.clases?.length ? c.clases : [{}]).map(claseAFormulario),
 });
 
@@ -111,3 +113,15 @@ export const linkInscripcion = (slug, origen = window.location.origin) => `${ori
 // Si con estos costos alguien tiene que pagar (para mostrar las opciones de pago)
 export const tieneCosto = (form) =>
   Number(form.costoSocios) > 0 || (!form.exclusivoSocios && Number(form.costoNoSocios) > 0);
+
+// Firmantes y logos elegidos, o los firmantes por defecto si la capacitación todavía no tiene configuración
+export const configCertificado = (config, firmantes) =>
+  config ?? { firmantes: firmantes.filter((f) => f.porDefecto).map((f) => f.id), logos: [] };
+
+// Agrega o quita un id de la lista, respetando el orden en que aparecen los firmantes
+export const alternar = (lista, id, todos) => {
+  const elegidos = new Set(lista);
+  if (elegidos.has(id)) elegidos.delete(id);
+  else elegidos.add(id);
+  return todos.map((x) => x.id).filter((x) => elegidos.has(x));
+};
