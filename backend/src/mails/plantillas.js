@@ -155,7 +155,7 @@ export const mailPagoConfirmado = ({ inscripcion, capacitacion, clases, urlPerso
   return { asunto, html, texto };
 };
 
-export const mailPagoRechazado = ({ inscripcion, capacitacion }) => {
+export const mailPagoRechazado = ({ inscripcion, capacitacion, urlPersonal }) => {
   const asunto = `Revisá tu pago: ${capacitacion.nombre}`;
   const motivo = inscripcion.motivoRechazo;
   const html = base({
@@ -168,7 +168,8 @@ export const mailPagoRechazado = ({ inscripcion, capacitacion }) => {
       parrafo(
         `Para completar la inscripción, respondé este mail con un comprobante válido por <strong>${pesos(inscripcion.monto)}</strong>.`,
       ) +
-      (capacitacion.instruccionesPago ? recuadro(escapar(capacitacion.instruccionesPago).replace(/\n/g, '<br>')) : ''),
+      (capacitacion.instruccionesPago ? recuadro(escapar(capacitacion.instruccionesPago).replace(/\n/g, '<br>')) : '') +
+      botonPersonal(urlPersonal),
   });
   const texto = [
     `${inscripcion.nombre}, no pudimos confirmar tu pago.`,
@@ -176,6 +177,7 @@ export const mailPagoRechazado = ({ inscripcion, capacitacion }) => {
     motivo ? `Motivo: ${motivo}` : '',
     `Para completar la inscripción, respondé este mail con un comprobante válido por ${pesos(inscripcion.monto)}.`,
     capacitacion.instruccionesPago || '',
+    textoPersonal(urlPersonal),
   ]
     .filter(Boolean)
     .join('\n\n');

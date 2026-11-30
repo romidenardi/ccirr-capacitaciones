@@ -54,8 +54,17 @@ export const notificarPago = async (inscripcionId) => {
   if (!datos) return null;
   const { inscripcion } = datos;
   if (inscripcion.estadoPago === 'confirmado')
-    return registrar('pago_confirmado', inscripcion, mailPagoConfirmado(datos));
-  if (inscripcion.estadoPago === 'rechazado') return registrar('pago_rechazado', inscripcion, mailPagoRechazado(datos));
+    return registrar(
+      'pago_confirmado',
+      inscripcion,
+      mailPagoConfirmado({ ...datos, urlPersonal: urlPersonal(inscripcion) }),
+    );
+  if (inscripcion.estadoPago === 'rechazado')
+    return registrar(
+      'pago_rechazado',
+      inscripcion,
+      mailPagoRechazado({ ...datos, urlPersonal: urlPersonal(inscripcion) }),
+    );
   return null;
 };
 
