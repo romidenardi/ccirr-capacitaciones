@@ -12,7 +12,7 @@ function Usuarios() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [agregando, setAgregando] = useState(false);
-  const [nuevo, setNuevo] = useState({ nombre: '', email: '' });
+  const [nuevo, setNuevo] = useState({ nombre: '', email: '', enviarMail: true });
   const [guardando, setGuardando] = useState(false);
   const [credencial, setCredencial] = useState(null); // { nombre, email, passwordTemporal, motivo }
   const [copiado, setCopiado] = useState(false);
@@ -27,8 +27,8 @@ function Usuarios() {
     cargar();
   }, []);
 
-  const mostrarCredencial = ({ usuario, passwordTemporal }, motivo) => {
-    setCredencial({ nombre: usuario.nombre, email: usuario.email, passwordTemporal, motivo });
+  const mostrarCredencial = ({ usuario, passwordTemporal, mailEnviado }, motivo) => {
+    setCredencial({ nombre: usuario.nombre, email: usuario.email, passwordTemporal, motivo, mailEnviado });
     setCopiado(false);
   };
 
@@ -39,7 +39,7 @@ function Usuarios() {
     try {
       const resultado = await createUsuario(nuevo);
       mostrarCredencial(resultado, 'alta');
-      setNuevo({ nombre: '', email: '' });
+      setNuevo({ nombre: '', email: '', enviarMail: true });
       setAgregando(false);
       await cargar();
     } catch (err) {
@@ -106,7 +106,10 @@ function Usuarios() {
               : `Contraseña restablecida: ${credencial.nombre}`}
           </h2>
           <p>
-            Pasale estos datos por un canal seguro. <strong>La contraseña temporal no se vuelve a mostrar.</strong>
+            {credencial.mailEnviado
+              ? `Le enviamos estos datos por mail a ${credencial.email}. Si no le llegan, pasáselos por otro canal seguro.`
+              : 'Pasale estos datos por un canal seguro.'}{' '}
+            <strong>La contraseña temporal no se vuelve a mostrar.</strong>
           </p>
           <dl className="credencial__datos">
             <dt>Mail</dt>
@@ -141,6 +144,14 @@ function Usuarios() {
               onChange={(e) => setNuevo({ ...nuevo, email: e.target.value })}
               required
             />
+          </label>
+          <label className="casilla usuarios__alta-acciones">
+            <input
+              type="checkbox"
+              checked={nuevo.enviarMail}
+              onChange={(e) => setNuevo({ ...nuevo, enviarMail: e.target.checked })}
+            />
+            Enviarle los datos de acceso por mail
           </label>
           <div className="usuarios__alta-acciones">
             <button type="submit" className="boton" disabled={guardando}>

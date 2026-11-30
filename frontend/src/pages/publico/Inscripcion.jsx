@@ -408,7 +408,8 @@ function Confirmacion({ resultado }) {
         <pre className="inscripcion__instrucciones">{capacitacion.instruccionesPago}</pre>
       )}
       <p className="texto-suave">
-        Registramos tu mail: <strong>{resultado.email}</strong>. Ante cualquier consulta, comunicate con el CCIRR.
+        Te enviamos un mail a <strong>{resultado.email}</strong> con los detalles. Si no lo ves, revisá la carpeta de
+        spam.
       </p>
     </section>
   );

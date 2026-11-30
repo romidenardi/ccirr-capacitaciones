@@ -21,6 +21,7 @@ function Layout() {
                 <NavLink to="/admin/capacitaciones">Capacitaciones</NavLink>
                 <NavLink to="/admin/empresas">Empresas</NavLink>
                 <NavLink to="/admin/usuarios">Usuarios</NavLink>
+                <NavLink to="/admin/mails">Mails</NavLink>
                 <NavLink to="/cuenta/contrasena" title={`Sesión de ${usuario.nombre}`}>
                   Mi contraseña
                 </NavLink>

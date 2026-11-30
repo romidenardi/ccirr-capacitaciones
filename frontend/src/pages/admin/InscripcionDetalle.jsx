@@ -6,6 +6,7 @@ import {
   deleteInscripcion,
   getComprobante,
   getInscripcion,
+  reenviarMail,
   subirComprobante,
   updateInscripcion,
 } from '../../api/inscripciones.api.js';
@@ -20,6 +21,7 @@ import {
 import { CANALES } from '../../utils/inscripcionForm.js';
 import { formatearCosto, formatearFechaCorta } from '../../utils/formato.js';
 import { formatearCuit } from '../../utils/empresaForm.js';
+import { ESTADOS_MAIL, TIPOS_MAIL, fechaHora } from '../../utils/mails.js';
 import './CapacitacionForm.css';
 import './GestionInscriptos.css';
 
@@ -39,6 +41,8 @@ function InscripcionDetalle() {
   const [aviso, setAviso] = useState('');
   const [rechazando, setRechazando] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [avisar, setAvisar] = useState(true);
+  const [enviarMail, setEnviarMail] = useState(true);
 
   useEffect(() => {
     if (esNueva) return;
@@ -78,7 +82,7 @@ function InscripcionDetalle() {
     setGuardando(true);
     if (esNueva) {
       try {
-        const creada = await createInscripcion(capacitacionId, form);
+        const creada = await createInscripcion(capacitacionId, { ...form, enviarMail });
         navigate(`${volver}/${creada.id}`, { replace: true });
       } catch (err) {
         setError(mensajeDeError(err, 'No se pudo guardar. Revisá los datos.'));
@@ -89,8 +93,34 @@ function InscripcionDetalle() {
     setGuardando(false);
   };
 
+  // Vuelve a pedir la inscripción (para ver los mails recién enviados en el historial)
+  const refrescar = () =>
+    setTimeout(() => {
+      getInscripcion(inscripcionId)
+        .then((i) => setInscripcion(i))
+        .catch(() => {});
+    }, 1500);
+
+  const pago = async (accion, mensaje, motivoRechazo) => {
+    const ok = await ejecutar(() => cambiarPago(inscripcionId, accion, motivoRechazo, avisar), mensaje);
+    if (ok && avisar && accion !== 'pendiente') refrescar();
+    return ok;
+  };
+
+  const reenviar = async (tipo) => {
+    setError('');
+    setAviso('');
+    try {
+      await reenviarMail(inscripcionId, tipo);
+      setAviso('Mail reenviado.');
+      refrescar();
+    } catch (err) {
+      setError(mensajeDeError(err));
+    }
+  };
+
   const rechazar = async () => {
-    const ok = await ejecutar(() => cambiarPago(inscripcionId, 'rechazar', motivo), 'Pago rechazado.');
+    const ok = await pago('rechazar', avisar ? 'Pago rechazado. Le avisamos por mail.' : 'Pago rechazado.', motivo);
     if (ok) {
       setRechazando(false);
       setMotivo('');
@@ -182,7 +212,9 @@ function InscripcionDetalle() {
                     <button
                       type="button"
                       className="boton boton--chico"
-                      onClick={() => ejecutar(() => cambiarPago(inscripcionId, 'confirmar'), 'Pago confirmado.')}
+                      onClick={() =>
+                        pago('confirmar', avisar ? 'Pago confirmado. Le avisamos por mail.' : 'Pago confirmado.')
+                      }
                     >
                       Confirmar pago
                     </button>
@@ -208,6 +240,11 @@ function InscripcionDetalle() {
                     </button>
                   )}
                 </div>
+
+                <label className="casilla ficha__fila">
+                  <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} />
+                  Avisarle por mail cuando confirme o rechace el pago
+                </label>
 
                 {rechazando && (
                   <div className="ficha__rechazo">
@@ -247,6 +284,35 @@ function InscripcionDetalle() {
                   : ` Para el certificado necesita ${inscripcion.asistencia.requeridas}.`)}
             </p>
             <Link to={`/admin/capacitaciones/${capacitacionId}/asistencia`}>Ir a la grilla de asistencia</Link>
+          </div>
+
+          <div className="ficha__panel">
+            <h2>Mails</h2>
+            {inscripcion.mails.length === 0 ? (
+              <p className="ficha__fila texto-suave">Todavía no se le envió ningún mail.</p>
+            ) : (
+              <ul className="ficha__mails">
+                {inscripcion.mails.map((m) => (
+                  <li key={m.id}>
+                    <span>
+                      {TIPOS_MAIL[m.tipo]} <span className="texto-suave">· {fechaHora(m.createdAt)}</span>
+                    </span>
+                    <span className={`estado ${ESTADOS_MAIL[m.estado].clase}`}>{ESTADOS_MAIL[m.estado].texto}</span>
+                    {m.estado === 'error' && <span className="tabla__secundario">{m.error}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="ficha__fila">
+              <button type="button" className="clase__accion" onClick={() => reenviar('inscripcion')}>
+                Reenviar confirmación de inscripción
+              </button>
+              {['confirmado', 'rechazado'].includes(inscripcion.estadoPago) && (
+                <button type="button" className="clase__accion" onClick={() => reenviar('pago')}>
+                  Reenviar aviso de pago
+                </button>
+              )}
+            </div>
           </div>
         </>
       )}
@@ -331,9 +397,15 @@ function InscripcionDetalle() {
             </label>
           )}
           {esNueva && (
-            <p className="campo__ayuda cap-form__ancho">
-              El monto se calcula según sea socio o no. Si la empresa ya está cargada, manda lo que diga su ficha.
-            </p>
+            <>
+              <p className="campo__ayuda cap-form__ancho">
+                El monto se calcula según sea socio o no. Si la empresa ya está cargada, manda lo que diga su ficha.
+              </p>
+              <label className="casilla cap-form__ancho">
+                <input type="checkbox" checked={enviarMail} onChange={(e) => setEnviarMail(e.target.checked)} />
+                Enviarle el mail de confirmación de inscripción
+              </label>
+            </>
           )}
         </fieldset>
 

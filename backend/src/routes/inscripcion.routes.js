@@ -11,6 +11,7 @@ import {
   verComprobante,
   marcarAsistencia,
   exportarInscriptos,
+  reenviarMail,
 } from '../controllers/inscripcion.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
@@ -52,6 +53,7 @@ const datosRules = (obligatorio) => {
 const pagoRules = [
   body('accion').isIn(['confirmar', 'rechazar', 'pendiente']).withMessage('Acción no válida.'),
   body('motivo').optional({ values: 'falsy' }).isLength({ max: 500 }).withMessage('El motivo es demasiado largo.'),
+  body('notificar').optional().isBoolean().withMessage('Valor no válido.'),
 ];
 
 const asistenciaRules = [
@@ -76,5 +78,6 @@ router.delete('/inscripciones/:id', requireAuth, deleteInscripcion);
 router.post('/inscripciones/:id/pago', requireAuth, pagoRules, validate, cambiarPago);
 router.post('/inscripciones/:id/comprobante', requireAuth, recibirArchivo, subirComprobante);
 router.get('/inscripciones/:id/comprobante', requireAuth, verComprobante);
+router.post('/inscripciones/:id/reenviar', requireAuth, reenviarMail);
 
 export default router;

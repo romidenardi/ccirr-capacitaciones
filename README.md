@@ -137,5 +137,10 @@ Variables del backend en Railway:
 | `UPLOADS_DIR`                                   | `/data/uploads` (carpeta dentro del volumen)  |
 | `ADMIN_INICIAL_EMAIL` / `_PASSWORD` / `_NOMBRE` | solo para el primer arranque; después, borrar |
 
+Mails: se envían por SMTP con la cuenta de Google Workspace `capacitaciones@ccirr.org.ar` (requiere el plan Pro de
+Railway). Variables del backend: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASSWORD` (una
+contraseña de aplicación de Google) y `MAIL_FROM`. Sin `SMTP_HOST`, los mails no se envían: se muestran en la terminal.
+La pantalla **Mails** permite enviar un mail de prueba y ver los envíos con error.
+
 Archivos subidos (comprobantes, material): se guardan en un **volumen** de Railway montado en `/data`
 en el servicio del backend. Sin volumen, los archivos se borran en cada deploy.

@@ -107,3 +107,19 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+.ficha__mails {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.ficha__mails li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--borde);
+}

@@ -3,6 +3,9 @@ import { Usuario } from '../models/index.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
 import { generarPasswordTemporal } from '../utils/passwordTemporal.js';
+import { notificarUsuario } from '../services/notificaciones.service.js';
+
+const avisar = (datos) => notificarUsuario(datos).catch((error) => console.error('[mail] Usuario:', error.message));
 
 // Usuarios de administración. La contraseña temporal se devuelve UNA sola vez (al crear o restablecer):
 // en la base queda solo cifrada, así que no se puede volver a consultar.
@@ -32,7 +35,8 @@ export const createUsuario = asyncHandler(async (req, res) => {
     passwordHash: await bcrypt.hash(passwordTemporal, 12),
     debeCambiarPassword: true,
   });
-  res.status(201).json({ usuario: publico(usuario), passwordTemporal });
+  if (req.body.enviarMail) avisar({ usuario, passwordTemporal, motivo: 'alta' });
+  res.status(201).json({ usuario: publico(usuario), passwordTemporal, mailEnviado: Boolean(req.body.enviarMail) });
 });
 
 // Cambia el nombre o activa/desactiva. Nadie puede desactivarse a sí mismo.
@@ -60,5 +64,6 @@ export const restablecerPassword = asyncHandler(async (req, res) => {
     debeCambiarPassword: true,
     sesionVersion: usuario.sesionVersion + 1,
   });
-  res.json({ usuario: publico(usuario), passwordTemporal });
+  if (req.body.enviarMail) avisar({ usuario, passwordTemporal, motivo: 'restablecer' });
+  res.json({ usuario: publico(usuario), passwordTemporal, mailEnviado: Boolean(req.body.enviarMail) });
 });

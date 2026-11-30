@@ -5,6 +5,8 @@ import app from './src/app.js';
 import { sequelize } from './src/models/index.js';
 import { runMigrations } from './src/db/migrations.js';
 import { crearAdminInicial } from './src/services/adminInicial.service.js';
+import { iniciarTareas } from './src/services/tareas.service.js';
+import { estadoConfiguracion } from './src/services/mail.service.js';
 
 const PORT = process.env.PORT || 3000;
 const REQUIRED_ENV = ['DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT', 'APP_URL', 'JWT_SECRET'];
@@ -42,6 +44,12 @@ const start = async () => {
     await crearAdminInicial();
 
     server = app.listen(PORT, () => console.log(`Servidor corriendo en http://localhost:${PORT}`));
+
+    const mails = estadoConfiguracion();
+    console.log(
+      mails.modo === 'smtp' ? `Mails: se envían como ${mails.remitente}` : 'Mails: modo de prueba (se muestran acá)',
+    );
+    iniciarTareas();
   } catch (error) {
     console.error('Error al iniciar:', error.message);
     process.exit(1);

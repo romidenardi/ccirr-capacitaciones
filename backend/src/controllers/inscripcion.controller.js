@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import pkg from 'sequelize';
 const { Op } = pkg;
-import { Asistencia, Capacitacion, Clase, Empresa, Inscripcion, sequelize } from '../models/index.js';
+import { Asistencia, Capacitacion, Clase, Empresa, Inscripcion, Mail, sequelize } from '../models/index.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
 import { pick } from '../utils/pick.js';
@@ -16,6 +16,7 @@ import {
 } from '../utils/inscripcion.js';
 import { empresaParaCuit } from '../services/empresas.service.js';
 import { generarExcelInscriptos } from '../services/excel.service.js';
+import { notificarInscripcion, notificarPago } from '../services/notificaciones.service.js';
 
 // ---------- Ayudas ----------
 
@@ -111,7 +112,12 @@ export const listInscripciones = asyncHandler(async (req, res) => {
 export const getInscripcion = asyncHandler(async (req, res) => {
   const inscripcion = await buscarInscripcion(req.params.id);
   const contexto = await buscarCapacitacion(inscripcion.capacitacionId);
-  res.json({ ...aRespuesta(inscripcion, contexto), capacitacion: contexto.capacitacion });
+  const mails = await Mail.findAll({
+    where: { inscripcionId: inscripcion.id },
+    attributes: ['id', 'tipo', 'asunto', 'estado', 'error', 'createdAt', 'enviadoAt'],
+    order: [['createdAt', 'DESC']],
+  });
+  res.json({ ...aRespuesta(inscripcion, contexto), capacitacion: contexto.capacitacion, mails });
 });
 
 // ---------- Alta manual (desde administración) ----------
@@ -158,6 +164,9 @@ export const createInscripcion = asyncHandler(async (req, res) => {
       { transaction },
     );
   });
+  if (b.enviarMail !== false) {
+    notificarInscripcion(resultado.id).catch((error) => console.error('[mail] Inscripción:', error.message));
+  }
   res.status(201).json({ id: resultado.id });
 });
 
@@ -236,6 +245,11 @@ export const cambiarPago = asyncHandler(async (req, res) => {
   }
   if (accion === 'pendiente') await inscripcion.update({ estadoPago: 'pendiente', motivoRechazo: null });
 
+  // Avisa por mail la confirmación o el rechazo (salvo que se pida no avisar)
+  if (accion !== 'pendiente' && req.body.notificar !== false) {
+    notificarPago(inscripcion.id).catch((error) => console.error('[mail] Pago:', error.message));
+  }
+
   const contexto = await buscarCapacitacion(inscripcion.capacitacionId);
   res.json(aRespuesta(await buscarInscripcion(inscripcion.id), contexto));
 });
@@ -267,6 +281,15 @@ export const verComprobante = asyncHandler(async (req, res) => {
   res.sendFile(rutaDeClave(inscripcion.comprobantePagoUrl), (error) => {
     if (error && !res.headersSent) res.status(404).json({ message: 'No se encontró el archivo del comprobante.' });
   });
+});
+
+// Vuelve a mandar el mail de confirmación de inscripción (o el del pago, si ya se revisó)
+export const reenviarMail = asyncHandler(async (req, res) => {
+  const inscripcion = await buscarInscripcion(req.params.id);
+  const tipo = req.body.tipo === 'pago' ? 'pago' : 'inscripcion';
+  const mail = tipo === 'pago' ? await notificarPago(inscripcion.id) : await notificarInscripcion(inscripcion.id);
+  if (!mail) throw httpError('No hay un mail de pago para reenviar: el pago no está confirmado ni rechazado.');
+  res.status(202).json({ ok: true });
 });
 
 // ---------- Asistencia ----------

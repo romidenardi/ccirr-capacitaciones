@@ -7,8 +7,10 @@ export const createInscripcion = (capacitacionId, data) =>
 export const getInscripcion = (id) => api.get(`/inscripciones/${id}`).then((res) => res.data);
 export const updateInscripcion = (id, data) => api.put(`/inscripciones/${id}`, data).then((res) => res.data);
 export const deleteInscripcion = (id) => api.delete(`/inscripciones/${id}`);
-export const cambiarPago = (id, accion, motivo) =>
-  api.post(`/inscripciones/${id}/pago`, { accion, motivo }).then((res) => res.data);
+export const cambiarPago = (id, accion, motivo, notificar = true) =>
+  api.post(`/inscripciones/${id}/pago`, { accion, motivo, notificar }).then((res) => res.data);
+export const reenviarMail = (id, tipo = 'inscripcion') =>
+  api.post(`/inscripciones/${id}/reenviar`, { tipo }).then((res) => res.data);
 
 export const subirComprobante = (id, archivo) => {
   const datos = new FormData();

@@ -6,6 +6,7 @@ import { soloDigitos } from '../utils/cuit.js';
 import { detectarTipo, guardarArchivo, borrarArchivo } from '../utils/archivos.js';
 import { montoAPagar, estadoPagoInicial, generarToken } from '../utils/inscripcion.js';
 import { empresaParaCuit } from '../services/empresas.service.js';
+import { notificarInscripcion } from '../services/notificaciones.service.js';
 
 // Lo que ve cualquier persona de una capacitación publicada. El link virtual NO se muestra acá:
 // llega solo a las personas inscriptas (por mail y en su acceso personal).
@@ -138,6 +139,8 @@ export const crearInscripcion = asyncHandler(async (req, res) => {
     });
 
     const { capacitacion, inscripcion } = resultado;
+    // El mail sale en segundo plano: si el servidor de correo tarda o falla, la inscripción ya está hecha
+    notificarInscripcion(inscripcion.id).catch((error) => console.error('[mail] Inscripción:', error.message));
     res.status(201).json({
       nombre: inscripcion.nombre,
       email: inscripcion.email,
