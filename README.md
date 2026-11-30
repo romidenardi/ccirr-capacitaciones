@@ -38,7 +38,7 @@ frontend/
 
 En Windows. Si alguna instalación pide permisos de administrador y no los tenés, pedíselos a sistemas.
 
-1. **Node.js 22 LTS**: descargá el instalador "Windows Installer (.msi)" de https://nodejs.org e instalalo con
+1. **Node.js 24 LTS**: descargá el instalador "Windows Installer (.msi)" de https://nodejs.org e instalalo con
    las opciones por defecto. Para comprobarlo, abrí una terminal nueva y escribí `node -v` (tiene que decir v22…).
 2. **Git**: descargá Git for Windows de https://git-scm.com e instalalo con las opciones por defecto. Después
    configurá tu nombre y mail (los mismos de GitHub):
