@@ -22,6 +22,42 @@ export const detectarTipo = (buffer) => {
   return null;
 };
 
+// Material: además de PDF e imágenes, documentos de Office y ZIP.
+// Los .docx, .xlsx, .pptx y .zip son internamente ZIP; los .doc, .xls y .ppt viejos tienen otra firma.
+// En esos casos el contenido confirma la familia y la extensión original dice cuál es.
+const MIMES = {
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  zip: 'application/zip',
+  doc: 'application/msword',
+  xls: 'application/vnd.ms-excel',
+  ppt: 'application/vnd.ms-powerpoint',
+};
+
+export const detectarTipoMaterial = (buffer, nombreOriginal = '') => {
+  const basico = detectarTipo(buffer);
+  if (basico) return basico;
+  if (!buffer || buffer.length < 8) return null;
+  const ext = String(nombreOriginal).split('.').pop().toLowerCase();
+  const esZip = buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+  const esOle = buffer.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]));
+  if (esZip) {
+    const final = ['docx', 'xlsx', 'pptx', 'zip'].includes(ext) ? ext : 'zip';
+    return { ext: final, mime: MIMES[final] };
+  }
+  if (esOle && ['doc', 'xls', 'ppt'].includes(ext)) return { ext, mime: MIMES[ext] };
+  return null;
+};
+
+export const MIME_POR_EXTENSION = {
+  pdf: 'application/pdf',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  ...MIMES,
+};
+
 // La clave nunca puede salir de la carpeta de uploads (evita pedir "../../.env")
 export const rutaDeClave = (clave) => {
   const base = carpetaUploads();

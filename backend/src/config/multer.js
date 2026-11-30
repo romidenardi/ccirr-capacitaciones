@@ -5,3 +5,9 @@ export const subirComprobante = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 30 },
 }).single('comprobante');
+
+// Material de una capacitación: un archivo de hasta 25 MB
+export const subirMaterial = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024, files: 1, fields: 10 },
+}).single('archivo');

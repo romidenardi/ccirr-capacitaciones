@@ -10,6 +10,7 @@ import InscripcionDetalle from '../pages/admin/InscripcionDetalle.jsx';
 import Asistencia from '../pages/admin/Asistencia.jsx';
 import Usuarios from '../pages/admin/Usuarios.jsx';
 import Mails from '../pages/admin/Mails.jsx';
+import Material from '../pages/admin/Material.jsx';
 import CambiarPassword from '../pages/CambiarPassword.jsx';
 import Inscripcion from '../pages/publico/Inscripcion.jsx';
 import MiInscripcion from '../pages/asistentes/MiInscripcion.jsx';
@@ -27,6 +28,7 @@ function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/inscripcion/:slug" element={<Inscripcion />} />
         <Route path="/mi-inscripcion" element={<MiInscripcion />} />
+        <Route path="/mi-inscripcion/:token" element={<MiInscripcion />} />
         <Route path="/acceso-empresas" element={<AccesoEmpresas />} />
 
         {/* Administración: piden sesión iniciada */}
@@ -41,6 +43,7 @@ function AppRoutes() {
           <Route path="/admin/capacitaciones/:id/inscriptos/nueva" element={<InscripcionDetalle />} />
           <Route path="/admin/capacitaciones/:id/inscriptos/:inscripcionId" element={<InscripcionDetalle />} />
           <Route path="/admin/capacitaciones/:id/asistencia" element={<Asistencia />} />
+          <Route path="/admin/capacitaciones/:id/material" element={<Material />} />
           <Route path="/admin/empresas" element={<Empresas />} />
           <Route path="/admin/empresas/nueva" element={<EmpresaForm />} />
           <Route path="/admin/empresas/:id" element={<EmpresaForm />} />

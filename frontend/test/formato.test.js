@@ -6,6 +6,7 @@ import {
   formatearModalidad,
   formatearModalidades,
   formatearFechaCorta,
+  formatearTamano,
 } from '../src/utils/formato.js';
 
 test('formatearCosto muestra "Sin costo" cuando no hay valor', () => {
@@ -29,4 +30,10 @@ test('formatearModalidades resume las de varias clases', () => {
 
 test('formatearFechaCorta usa día/mes/año', () => {
   assert.equal(formatearFechaCorta('2026-12-10'), '10/12/2026');
+});
+
+test('formatearTamano', () => {
+  assert.equal(formatearTamano(500), '500 B');
+  assert.equal(formatearTamano(1536), '1,5 KB');
+  assert.equal(formatearTamano(5 * 1024 * 1024), '5 MB');
 });

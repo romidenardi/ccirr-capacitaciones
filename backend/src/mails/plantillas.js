@@ -62,6 +62,10 @@ const clasesTexto = (clases, { conLink }) =>
 
 const tieneVirtual = (clases) => clases.some((c) => usaLink(c.modalidad));
 
+// Acceso a "Mi inscripción" (estado, clases, material y certificado)
+const botonPersonal = (url) => (url ? boton('Ver mi inscripción', url) : '');
+const textoPersonal = (url) => (url ? `Tu inscripción, el material y el certificado: ${url}` : '');
+
 // ---------- Inscripción ----------
 
 // Aviso de recordatorio: solo si queda alguna clase que empiece en más de 24 horas
@@ -74,7 +78,7 @@ const avisoRecordatorio = (clases, ahora) => {
     : 'Antes del evento te vamos a mandar un recordatorio.';
 };
 
-export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada, ahora = new Date() }) => {
+export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada, urlPersonal, ahora = new Date() }) => {
   const asunto = `Inscripción: ${capacitacion.nombre}`;
   const pagoPendiente = inscripcion.estadoPago === 'pendiente';
   const conComprobante = Boolean(inscripcion.comprobantePagoUrl);
@@ -108,7 +112,8 @@ export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada,
       clasesHtml(clases, { conLink: habilitada }) +
       pagoHtml +
       (avisoLink ? parrafo(avisoLink) : '') +
-      (recordatorio ? parrafo(recordatorio) : ''),
+      (recordatorio ? parrafo(recordatorio) : '') +
+      botonPersonal(urlPersonal),
   });
   const texto = [
     `¡Hola, ${inscripcion.nombre}! Tu inscripción está registrada.`,
@@ -117,6 +122,7 @@ export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada,
     pagoTexto,
     avisoLink,
     recordatorio,
+    textoPersonal(urlPersonal),
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -125,7 +131,7 @@ export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada,
 
 // ---------- Pago ----------
 
-export const mailPagoConfirmado = ({ inscripcion, capacitacion, clases }) => {
+export const mailPagoConfirmado = ({ inscripcion, capacitacion, clases, urlPersonal }) => {
   const asunto = `Pago confirmado: ${capacitacion.nombre}`;
   const conLink = tieneVirtual(clases);
   const html = base({
@@ -135,13 +141,17 @@ export const mailPagoConfirmado = ({ inscripcion, capacitacion, clases }) => {
         `Recibimos tu pago de <strong>${pesos(inscripcion.monto)}</strong> para <strong>${escapar(capacitacion.nombre)}</strong>. Tu inscripción está completa.`,
       ) +
       (conLink ? parrafo('Acá tenés los datos de cada clase, con el link de acceso a las virtuales:') : '') +
-      clasesHtml(clases, { conLink: true }),
+      clasesHtml(clases, { conLink: true }) +
+      botonPersonal(urlPersonal),
   });
   const texto = [
     `Confirmamos tu pago, ${inscripcion.nombre}.`,
     `Recibimos tu pago de ${pesos(inscripcion.monto)} para ${capacitacion.nombre}. Tu inscripción está completa.`,
     clasesTexto(clases, { conLink: true }),
-  ].join('\n\n');
+    textoPersonal(urlPersonal),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   return { asunto, html, texto };
 };
 
@@ -174,7 +184,7 @@ export const mailPagoRechazado = ({ inscripcion, capacitacion }) => {
 
 // ---------- Recordatorio ----------
 
-export const mailRecordatorio = ({ inscripcion, capacitacion, clase, numero, total, habilitada }) => {
+export const mailRecordatorio = ({ inscripcion, capacitacion, clase, numero, total, habilitada, urlPersonal }) => {
   const cual = total > 1 ? `la clase ${numero} de ` : '';
   const asunto = `Recordatorio: ${total > 1 ? `clase ${numero} de ` : ''}${capacitacion.nombre}`;
   const pendiente = inscripcion.estadoPago === 'pendiente';
@@ -186,16 +196,39 @@ export const mailRecordatorio = ({ inscripcion, capacitacion, clase, numero, tot
     cuerpo:
       parrafo(`Te recordamos ${cual}<strong>${escapar(capacitacion.nombre)}</strong>:`) +
       clasesHtml([clase], { conLink: habilitada }) +
-      (avisoPago ? parrafo(avisoPago) : ''),
+      (avisoPago ? parrafo(avisoPago) : '') +
+      botonPersonal(urlPersonal),
   });
   const texto = [
     `${inscripcion.nombre}, te esperamos.`,
     `Te recordamos ${cual}${capacitacion.nombre}:`,
     clasesTexto([clase], { conLink: habilitada }),
     avisoPago,
+    textoPersonal(urlPersonal),
   ]
     .filter(Boolean)
     .join('\n\n');
+  return { asunto, html, texto };
+};
+
+// ---------- Material ----------
+
+export const mailMaterial = ({ inscripcion, capacitacion, materiales, urlPersonal }) => {
+  const asunto = `Material disponible: ${capacitacion.nombre}`;
+  const lista = materiales.map((m) => `<li style="margin:0 0 6px;">${escapar(m.titulo)}</li>`).join('');
+  const html = base({
+    titulo: `${inscripcion.nombre}, ya tenés el material`,
+    cuerpo:
+      parrafo(`Ya está disponible el material de <strong>${escapar(capacitacion.nombre)}</strong>:`) +
+      `<ul style="margin:0 0 20px;padding-left:20px;font-size:16px;line-height:1.5;color:${TEXTO};">${lista}</ul>` +
+      boton('Ver y descargar el material', urlPersonal),
+  });
+  const texto = [
+    `${inscripcion.nombre}, ya tenés el material.`,
+    `Ya está disponible el material de ${capacitacion.nombre}:`,
+    materiales.map((m) => `- ${m.titulo}`).join('\n'),
+    `Para verlo y descargarlo: ${urlPersonal}`,
+  ].join('\n\n');
   return { asunto, html, texto };
 };
 

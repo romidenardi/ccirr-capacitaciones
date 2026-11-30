@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import './Pestanas.css';
 
-// Pestañas de una capacitación: datos, inscriptos y asistencia
+// Pestañas de una capacitación: datos, inscriptos, asistencia y material
 function Pestanas({ id, inscriptos }) {
   return (
     <nav className="pestanas" aria-label="Secciones de la capacitación">
@@ -12,6 +12,7 @@ function Pestanas({ id, inscriptos }) {
         Inscriptos{inscriptos !== undefined && <span className="pestanas__cantidad">{inscriptos}</span>}
       </NavLink>
       <NavLink to={`/admin/capacitaciones/${id}/asistencia`}>Asistencia</NavLink>
+      <NavLink to={`/admin/capacitaciones/${id}/material`}>Material</NavLink>
     </nav>
   );
 }

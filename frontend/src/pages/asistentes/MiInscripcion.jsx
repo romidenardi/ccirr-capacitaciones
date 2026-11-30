@@ -1,12 +1,167 @@
-// Acceso de asistentes: estado de la inscripción, material y certificado (con el link que llega por mail)
+import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { getMiInscripcion, urlMaterial } from '../../api/publico.api.js';
+import { mensajeDeError } from '../../api/axios.js';
+import {
+  formatearCosto,
+  formatearFecha,
+  formatearHora,
+  formatearModalidad,
+  formatearTamano,
+} from '../../utils/formato.js';
+import './MiInscripcion.css';
+
+// Página personal de cada persona inscripta: /mi-inscripcion/<token> (el link llega en los mails)
 function MiInscripcion() {
+  const { token } = useParams();
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!token) return;
+    getMiInscripcion(token)
+      .then(setDatos)
+      .catch((err) => setError(mensajeDeError(err)));
+  }, [token]);
+
+  if (!token) {
+    return (
+      <section className="mi">
+        <h1>Mi inscripción</h1>
+        <p>
+          Para ver tu inscripción, el material y tu certificado, entrá desde el botón «Ver mi inscripción» de cualquiera
+          de los mails que te enviamos.
+        </p>
+        <p className="texto-suave">Si no encontrás el mail, revisá la carpeta de spam o comunicate con el CCIRR.</p>
+      </section>
+    );
+  }
+  if (error) {
+    return (
+      <section className="mi">
+        <h1>Mi inscripción</h1>
+        <p className="mensaje-error">{error}</p>
+      </section>
+    );
+  }
+  if (!datos) return <p className="texto-suave">Cargando…</p>;
+
+  const { capacitacion, clases, materiales } = datos;
+
   return (
-    <section>
-      <h1>Mi inscripción</h1>
-      <p className="texto-suave">
-        Acá vas a poder consultar el estado de tu inscripción y descargar el material y el certificado.
-      </p>
+    <section className="mi">
+      <p className="mi__saludo">Hola, {datos.nombre}</p>
+      <h1>{capacitacion.nombre}</h1>
+      {capacitacion.estado === 'cancelada' && (
+        <p className="mensaje-aviso">Esta capacitación fue cancelada. Ante cualquier duda, comunicate con el CCIRR.</p>
+      )}
+
+      <Estado datos={datos} />
+
+      <div className="mi__bloque">
+        <h2>{clases.length === 1 ? 'Cuándo y dónde' : 'Clases'}</h2>
+        <ol className="mi__clases">
+          {clases.map((c, i) => (
+            <li key={i}>
+              <span className="mi__fecha">
+                {clases.length > 1 && `Clase ${i + 1}: `}
+                {formatearFecha(c.fecha)}
+              </span>
+              <span>
+                {formatearHora(c.horaInicio)}
+                {c.horaFin && ` a ${formatearHora(c.horaFin)}`} · {formatearModalidad(c.modalidad)}
+                {c.lugar && c.modalidad !== 'virtual' && ` · ${c.lugar}`}
+              </span>
+              {c.tema && <span className="texto-suave">{c.tema}</span>}
+              {c.linkVirtual && (
+                <a href={c.linkVirtual} target="_blank" rel="noreferrer" className="boton boton--chico mi__link">
+                  Entrar a la clase virtual
+                </a>
+              )}
+            </li>
+          ))}
+        </ol>
+        {capacitacion.disertantes && <p className="texto-suave">Disertante/s: {capacitacion.disertantes}</p>}
+      </div>
+
+      {(capacitacion.entregaMaterial || datos.hayMaterial) && (
+        <div className="mi__bloque">
+          <h2>Material</h2>
+          {!datos.habilitada ? (
+            <p className="texto-suave">El material se habilita cuando se confirme tu pago.</p>
+          ) : materiales.length === 0 ? (
+            <p className="texto-suave">Todavía no hay material. Te avisamos por mail cuando esté disponible.</p>
+          ) : (
+            <ul className="mi__materiales">
+              {materiales.map((m) => (
+                <li key={m.id}>
+                  <span>
+                    <strong>{m.titulo}</strong>
+                    {m.tipo === 'archivo' && <span className="texto-suave"> · {formatearTamano(m.tamano)}</span>}
+                  </span>
+                  {m.tipo === 'link' ? (
+                    <a href={m.url} target="_blank" rel="noreferrer" className="boton boton--secundario boton--chico">
+                      Abrir
+                    </a>
+                  ) : (
+                    <a href={urlMaterial(token, m.id)} className="boton boton--secundario boton--chico">
+                      Descargar
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {capacitacion.entregaCertificado && (
+        <div className="mi__bloque">
+          <h2>Certificado</h2>
+          <p className="texto-suave">
+            Cuando termine la capacitación, si alcanzaste la asistencia mínima, vas a poder descargar tu certificado
+            acá. Te avisamos por mail.
+          </p>
+        </div>
+      )}
     </section>
+  );
+}
+
+// Estado de la inscripción y del pago
+function Estado({ datos }) {
+  const { estadoPago, monto, comprobanteRecibido, motivoRechazo, capacitacion } = datos;
+
+  if (estadoPago === 'no_corresponde' || estadoPago === 'confirmado') {
+    return (
+      <p className="mensaje-ok">
+        Tu inscripción está confirmada
+        {estadoPago === 'confirmado' ? ` y tu pago de ${formatearCosto(monto)} también` : ''}.
+      </p>
+    );
+  }
+  if (estadoPago === 'rechazado') {
+    return (
+      <div className="mensaje-error">
+        <p className="mi__parrafo">
+          No pudimos confirmar tu pago de {formatearCosto(monto)}.{motivoRechazo && ` Motivo: ${motivoRechazo}.`}
+        </p>
+        <p className="mi__parrafo">Respondé el mail que te enviamos con un comprobante válido.</p>
+        {capacitacion.instruccionesPago && <pre className="mi__instrucciones">{capacitacion.instruccionesPago}</pre>}
+      </div>
+    );
+  }
+  return (
+    <div className="mensaje-aviso">
+      <p className="mi__parrafo">
+        {comprobanteRecibido
+          ? `Recibimos tu comprobante por ${formatearCosto(monto)}. Te avisamos cuando confirmemos el pago.`
+          : `Tu pago de ${formatearCosto(monto)} está pendiente. Para completar la inscripción, respondé el mail de confirmación con el comprobante.`}
+      </p>
+      {!comprobanteRecibido && capacitacion.instruccionesPago && (
+        <pre className="mi__instrucciones">{capacitacion.instruccionesPago}</pre>
+      )}
+    </div>
   );
 }
 

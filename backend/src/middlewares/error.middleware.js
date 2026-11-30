@@ -17,7 +17,10 @@ export const errorMiddleware = (err, req, res, next) => {
 
   if (err.name === 'MulterError') {
     const mensajes = {
-      LIMIT_FILE_SIZE: 'El archivo supera los 5 MB. Probá con una foto o un PDF más liviano.',
+      LIMIT_FILE_SIZE:
+        err.field === 'archivo'
+          ? 'El archivo supera los 25 MB. Para archivos más grandes, subilo a Drive y cargá el link.'
+          : 'El archivo supera los 5 MB. Probá con una foto o un PDF más liviano.',
       LIMIT_FILE_COUNT: 'Adjuntá un solo archivo.',
       LIMIT_UNEXPECTED_FILE: 'Adjuntá un solo archivo.',
     };

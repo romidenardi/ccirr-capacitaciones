@@ -1,7 +1,13 @@
 import { Router } from 'express';
 import { body, param } from 'express-validator';
 import rateLimit from 'express-rate-limit';
-import { getCapacitacionPublica, buscarEmpresaPorCuit, crearInscripcion } from '../controllers/publico.controller.js';
+import {
+  getCapacitacionPublica,
+  buscarEmpresaPorCuit,
+  crearInscripcion,
+  getMiInscripcion,
+  descargarMiMaterial,
+} from '../controllers/publico.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { subirComprobante } from '../config/multer.js';
 import { cuitValido } from '../utils/cuit.js';
@@ -27,6 +33,7 @@ const limiteInscripciones = limite(
   'Se hicieron demasiadas inscripciones desde esta conexión. Probá más tarde.',
 );
 const limiteCuit = limite(60, 15, 'Demasiadas búsquedas. Esperá unos minutos.');
+const limiteAcceso = limite(120, 15, 'Demasiados pedidos. Esperá unos minutos.');
 
 const inscripcionRules = [
   body('nombre').trim().notEmpty().withMessage('Escribí tu nombre.').isLength({ max: 100 }),
@@ -68,5 +75,8 @@ router.post(
   validate,
   crearInscripcion,
 );
+
+router.get('/mi-inscripcion/:token', limiteAcceso, getMiInscripcion);
+router.get('/mi-inscripcion/:token/materiales/:materialId', limiteAcceso, descargarMiMaterial);
 
 export default router;

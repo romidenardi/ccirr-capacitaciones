@@ -39,3 +39,12 @@ export const formatearFechaCorta = (iso) => {
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', finalizada: 'Finalizada', cancelada: 'Cancelada' };
 export const formatearEstado = (estado) => ESTADOS[estado] || estado;
+
+// Tamaño de archivo legible: 1536 → "1,5 KB"
+export const formatearTamano = (bytes) => {
+  if (!bytes && bytes !== 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toLocaleString('es-AR', { maximumFractionDigits: 1 })} KB`;
+  return `${(kb / 1024).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`;
+};

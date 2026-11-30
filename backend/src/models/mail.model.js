@@ -2,7 +2,16 @@ import pkg from 'sequelize';
 const { DataTypes } = pkg;
 import sequelize from '../config/database.js';
 
-export const TIPOS_MAIL = ['inscripcion', 'pago_confirmado', 'pago_rechazado', 'recordatorio', 'usuario', 'prueba'];
+export const TIPOS_MAIL = [
+  'inscripcion',
+  'pago_confirmado',
+  'pago_rechazado',
+  'recordatorio',
+  'usuario',
+  'prueba',
+  'material',
+  'certificado',
+];
 export const ESTADOS_MAIL = ['pendiente', 'enviado', 'error'];
 
 // Registro de cada mail: qué se mandó, a quién y si salió. Guarda el contenido para poder reintentarlo.

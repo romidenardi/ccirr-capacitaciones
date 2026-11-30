@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Capacitacion, Clase, Empresa, Inscripcion, sequelize } from '../models/index.js';
+import { Capacitacion, Clase, Empresa, Inscripcion, Material, sequelize } from '../models/index.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
 import { soloDigitos } from '../utils/cuit.js';
@@ -8,6 +8,8 @@ import { montoAPagar, estadoPagoInicial, generarToken } from '../utils/inscripci
 import { empresaParaCuit } from '../services/empresas.service.js';
 import { notificarInscripcion } from '../services/notificaciones.service.js';
 import { resolverCampos } from '../utils/camposFormulario.js';
+import { aRespuesta as materialPublico, enviarArchivo } from './material.controller.js';
+import { estaHabilitada } from '../services/notificaciones.service.js';
 
 // Lo que ve cualquier persona de una capacitación publicada. El link virtual NO se muestra acá:
 // llega solo a las personas inscriptas (por mail y en su acceso personal).
@@ -202,4 +204,79 @@ export const crearInscripcion = asyncHandler(async (req, res) => {
     await borrarArchivo(claveArchivo).catch(() => {});
     throw error;
   }
+});
+
+// ---------- Mi inscripción (con el token personal que llega por mail) ----------
+
+const buscarPorToken = async (token) => {
+  const inscripcion = /^[a-f0-9]{64}$/.test(token)
+    ? await Inscripcion.findOne({ where: { tokenAcceso: token } })
+    : null;
+  if (!inscripcion) throw httpError('No encontramos esta inscripción. Revisá que el link esté completo.', 404);
+  return inscripcion;
+};
+
+export const getMiInscripcion = asyncHandler(async (req, res) => {
+  const inscripcion = await buscarPorToken(req.params.token);
+  const capacitacion = await Capacitacion.findByPk(inscripcion.capacitacionId);
+  const clases = await Clase.findAll({
+    where: { capacitacionId: capacitacion.id },
+    order: [
+      ['fecha', 'ASC'],
+      ['horaInicio', 'ASC'],
+    ],
+  });
+  const habilitada = estaHabilitada(inscripcion);
+  // Si hay material (aunque todavía no lo pueda ver, para avisarle que se habilita con el pago)
+  const hayMaterial = (await Material.count({ where: { capacitacionId: capacitacion.id } })) > 0;
+  const materiales = habilitada
+    ? await Material.findAll({
+        where: { capacitacionId: capacitacion.id },
+        order: [
+          ['createdAt', 'ASC'],
+          ['titulo', 'ASC'],
+        ],
+      })
+    : [];
+
+  res.json({
+    nombre: inscripcion.nombre,
+    apellido: inscripcion.apellido,
+    email: inscripcion.email,
+    estadoPago: inscripcion.estadoPago,
+    monto: inscripcion.monto,
+    motivoRechazo: inscripcion.motivoRechazo,
+    comprobanteRecibido: Boolean(inscripcion.comprobantePagoUrl),
+    habilitada,
+    hayMaterial,
+    capacitacion: {
+      nombre: capacitacion.nombre,
+      estado: capacitacion.estado,
+      disertantes: capacitacion.disertantes,
+      instruccionesPago: inscripcion.estadoPago === 'no_corresponde' ? null : capacitacion.instruccionesPago,
+      entregaMaterial: capacitacion.entregaMaterial,
+      entregaCertificado: capacitacion.entregaCertificado,
+    },
+    // El link virtual solo para inscripciones habilitadas
+    clases: clases.map((c) => ({
+      fecha: c.fecha,
+      horaInicio: c.horaInicio,
+      horaFin: c.horaFin,
+      modalidad: c.modalidad,
+      lugar: c.lugar,
+      tema: c.tema,
+      linkVirtual: habilitada ? c.linkVirtual : null,
+    })),
+    materiales: materiales.map(materialPublico),
+  });
+});
+
+export const descargarMiMaterial = asyncHandler(async (req, res) => {
+  const inscripcion = await buscarPorToken(req.params.token);
+  if (!estaHabilitada(inscripcion)) throw httpError('El material se habilita cuando se confirma el pago.', 403);
+  const material = await Material.findOne({
+    where: { id: req.params.materialId, capacitacionId: inscripcion.capacitacionId, tipo: 'archivo' },
+  });
+  if (!material) throw httpError('Material no encontrado.', 404);
+  enviarArchivo(res, material);
 });

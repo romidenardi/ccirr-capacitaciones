@@ -1,6 +1,6 @@
 import pkg from 'sequelize';
 const { Op } = pkg;
-import { Capacitacion, Clase, Inscripcion, Mail } from '../models/index.js';
+import { Capacitacion, Clase, Inscripcion, Mail, Material } from '../models/index.js';
 import { encolarMail } from './mail.service.js';
 import {
   mailInscripcion,
@@ -8,10 +8,14 @@ import {
   mailPagoRechazado,
   mailRecordatorio,
   mailUsuario,
+  mailMaterial,
 } from '../mails/plantillas.js';
 import { inicioDeClase } from '../mails/formato.js';
 
 // Qué mail se manda y cuándo. Las plantillas están en src/mails/plantillas.js.
+
+// Link personal de cada inscripción: su página "Mi inscripción"
+export const urlPersonal = (inscripcion) => `${process.env.APP_URL}/mi-inscripcion/${inscripcion.tokenAcceso}`;
 
 // Habilitada = sin costo o con el pago confirmado: recién ahí recibe el link virtual
 export const estaHabilitada = (inscripcion) => ['no_corresponde', 'confirmado'].includes(inscripcion.estadoPago);
@@ -36,7 +40,11 @@ const registrar = (tipo, inscripcion, contenido, extra = {}) =>
 export const notificarInscripcion = async (inscripcionId) => {
   const datos = await datosDe(inscripcionId);
   if (!datos) return null;
-  const contenido = mailInscripcion({ ...datos, habilitada: estaHabilitada(datos.inscripcion) });
+  const contenido = mailInscripcion({
+    ...datos,
+    habilitada: estaHabilitada(datos.inscripcion),
+    urlPersonal: urlPersonal(datos.inscripcion),
+  });
   return registrar('inscripcion', datos.inscripcion, contenido);
 };
 
@@ -123,9 +131,33 @@ export const enviarRecordatorios = async (ahora = new Date()) => {
         numero,
         total: todas.length,
         habilitada: estaHabilitada(inscripcion),
+        urlPersonal: urlPersonal(inscripcion),
       });
       if (await registrar('recordatorio', inscripcion, contenido, { claseId: clase.id })) enviados += 1;
     }
   }
   return enviados;
+};
+
+// ---------- Material ----------
+
+// Avisa a cada inscripción habilitada que hay material. Devuelve a cuántas personas se les envió.
+export const notificarMaterial = async (capacitacionId) => {
+  const capacitacion = await Capacitacion.findByPk(capacitacionId);
+  const materiales = await Material.findAll({
+    where: { capacitacionId },
+    order: [
+      ['createdAt', 'ASC'],
+      ['titulo', 'ASC'],
+    ],
+  });
+  if (!capacitacion || materiales.length === 0) return 0;
+  const inscripciones = await Inscripcion.findAll({
+    where: { capacitacionId, estadoPago: ['no_corresponde', 'confirmado'] },
+  });
+  for (const inscripcion of inscripciones) {
+    const contenido = mailMaterial({ inscripcion, capacitacion, materiales, urlPersonal: urlPersonal(inscripcion) });
+    await registrar('material', inscripcion, contenido);
+  }
+  return inscripciones.length;
 };

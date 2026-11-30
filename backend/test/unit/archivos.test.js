@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectarTipo, rutaDeClave } from '../../src/utils/archivos.js';
+import { detectarTipo, detectarTipoMaterial, rutaDeClave } from '../../src/utils/archivos.js';
 
 const relleno = (inicio) => Buffer.concat([Buffer.from(inicio), Buffer.alloc(20)]);
 
@@ -21,4 +21,16 @@ test('rutaDeClave no permite salir de la carpeta de archivos', () => {
   assert.throws(() => rutaDeClave('../.env'));
   assert.throws(() => rutaDeClave('comprobantes/../../server.js'));
   assert.ok(rutaDeClave('comprobantes/abc.pdf').endsWith('comprobantes/abc.pdf'));
+});
+
+test('detectarTipoMaterial reconoce Office y ZIP por su contenido y la extensión', () => {
+  const zip = relleno([0x50, 0x4b, 0x03, 0x04]);
+  const ole = relleno([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  assert.equal(detectarTipoMaterial(zip, 'Presentación.pptx').ext, 'pptx');
+  assert.equal(detectarTipoMaterial(zip, 'datos.xlsx').ext, 'xlsx');
+  assert.equal(detectarTipoMaterial(zip, 'algo.raro').ext, 'zip');
+  assert.equal(detectarTipoMaterial(ole, 'viejo.doc').ext, 'doc');
+  assert.equal(detectarTipoMaterial(ole, 'viejo.exe'), null);
+  assert.equal(detectarTipoMaterial(relleno('%PDF-1.7'), 'x.pdf').ext, 'pdf');
+  assert.equal(detectarTipoMaterial(relleno('MZ ejecutable'), 'trucho.pdf'), null);
 });
