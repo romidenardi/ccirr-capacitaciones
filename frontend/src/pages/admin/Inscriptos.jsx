@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getInscripciones, getExcelInscriptos } from '../../api/inscripciones.api.js';
 import { mensajeDeError } from '../../api/axios.js';
 import Pestanas from '../../components/capacitaciones/Pestanas.jsx';
-import { ESTADOS_PAGO, FILTROS_PAGO } from '../../utils/inscripciones.js';
+import { ESTADOS_PAGO, FILTROS_PAGO, textoResumenRestricciones } from '../../utils/inscripciones.js';
 import { descargar } from '../../utils/archivosNavegador.js';
 import { formatearCosto } from '../../utils/formato.js';
 import './Empresas.css';
@@ -69,6 +69,12 @@ function Inscriptos() {
           </Link>
         </div>
       </div>
+
+      {textoResumenRestricciones(capacitacion.restricciones) && (
+        <p className="gestion__restricciones">
+          <strong>Restricciones alimentarias:</strong> {textoResumenRestricciones(capacitacion.restricciones)}.
+        </p>
+      )}
 
       <div className="filtros">
         <label className="campo filtros__busqueda">

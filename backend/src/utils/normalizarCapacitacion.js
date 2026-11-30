@@ -1,3 +1,5 @@
+import { resolverCampos } from './camposFormulario.js';
+
 // Limpia los datos que llegan del formulario antes de guardarlos.
 // En la capacitación:
 // - textos sin espacios de más, y vacíos como null (campo sin completar)
@@ -42,6 +44,12 @@ export const normalizarCapacitacion = (datos, actual = {}) => {
   }
   if ('asistenciaMinima' in limpio) {
     limpio.asistenciaMinima = vacio(limpio.asistenciaMinima) ? 100 : Number(limpio.asistenciaMinima);
+  }
+
+  // Formulario: se guarda la configuración completa, con la regla de la organización aplicada
+  if ('camposFormulario' in limpio) {
+    const anterior = typeof actual.get === 'function' ? actual.get({ plain: true }) : actual;
+    limpio.camposFormulario = resolverCampos({ ...anterior, ...limpio });
   }
 
   const exclusivo = limpio.exclusivoSocios ?? actual.exclusivoSocios;

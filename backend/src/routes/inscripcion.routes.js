@@ -18,6 +18,7 @@ import { requireAuth } from '../middlewares/auth.middleware.js';
 import { subirComprobante as recibirArchivo } from '../config/multer.js';
 import { cuitValido } from '../utils/cuit.js';
 import { CANALES } from '../models/inscripcion.model.js';
+import { RESTRICCIONES } from '../utils/camposFormulario.js';
 
 // Gestión de inscriptos (administración). Cada ruta pide sesión.
 const router = Router();
@@ -30,7 +31,6 @@ const datosRules = (obligatorio) => {
   return [
     campo('nombre', 'Escribí el nombre.'),
     campo('apellido', 'Escribí el apellido.'),
-    campo('organizacion', 'Escribí la organización.'),
     (obligatorio ? body('email') : body('email').optional()).trim().isEmail().withMessage('Escribí un mail válido.'),
     body('cuit').optional({ values: 'falsy' }).custom(cuitValido).withMessage('El CUIT no es válido.'),
     body('dni')
@@ -42,6 +42,11 @@ const datosRules = (obligatorio) => {
       .isISO8601()
       .withMessage('La fecha de nacimiento no es válida.'),
     body('comoSeEntero').optional({ values: 'falsy' }).isIn(CANALES).withMessage('Opción no válida.'),
+    body('restriccionAlimentaria').optional({ values: 'falsy' }).isIn(RESTRICCIONES).withMessage('Opción no válida.'),
+    body('restriccionOtra')
+      .optional({ values: 'falsy' })
+      .isLength({ max: 200 })
+      .withMessage('El detalle es demasiado largo.'),
     body('esSocio').optional().isBoolean().withMessage('Valor no válido.'),
     body('monto')
       .optional({ values: 'falsy' })

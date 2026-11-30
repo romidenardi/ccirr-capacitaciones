@@ -93,3 +93,32 @@
   border-bottom: 2px solid var(--verde-claro);
   font-size: 1.25rem;
 }
+
+/* Configuración de los campos del formulario de inscripción */
+.campos-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.campos-form__fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.campos-form__nombre {
+  display: flex;
+  flex-direction: column;
+}
+
+.campos-form__fila select {
+  font: inherit;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--gris);
+  border-radius: var(--radio);
+  background: #fff;
+  min-width: 9rem;
+}

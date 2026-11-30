@@ -17,6 +17,7 @@ import {
 } from '../../utils/capacitacionForm.js';
 import ClasesEditor from '../../components/capacitaciones/ClasesEditor.jsx';
 import Pestanas from '../../components/capacitaciones/Pestanas.jsx';
+import { CAMPOS, MODOS, requiereOrganizacion } from '../../utils/camposFormulario.js';
 import './CapacitacionForm.css';
 
 // Alta (/admin/capacitaciones/nueva) y edición (/admin/capacitaciones/:id) de una capacitación
@@ -50,6 +51,11 @@ function CapacitacionForm() {
   const cambiar = (event) => {
     const { name, type, value, checked } = event.target;
     setForm((actual) => ({ ...actual, [name]: type === 'checkbox' ? checked : value }));
+    setAviso('');
+  };
+
+  const cambiarCampoFormulario = (campo, modo) => {
+    setForm((actual) => ({ ...actual, camposFormulario: { ...actual.camposFormulario, [campo]: modo } }));
     setAviso('');
   };
 
@@ -211,6 +217,38 @@ function CapacitacionForm() {
               </p>
             </>
           )}
+        </fieldset>
+
+        <fieldset className="cap-form__seccion">
+          <legend>Formulario de inscripción</legend>
+          <p className="campo__ayuda cap-form__ancho">
+            Nombre, apellido y mail se piden siempre. Elegí qué más pide el formulario y qué es obligatorio.
+          </p>
+          <div className="cap-form__ancho campos-form">
+            {CAMPOS.map(({ campo, texto }) => {
+              const forzada = campo === 'organizacion' && requiereOrganizacion(form);
+              return (
+                <div key={campo} className="campos-form__fila">
+                  <label htmlFor={`campo-${campo}`} className="campos-form__nombre">
+                    {texto}
+                    {forzada && <span className="campo__ayuda">Obligatoria: el precio depende de si es socia.</span>}
+                  </label>
+                  <select
+                    id={`campo-${campo}`}
+                    value={forzada ? 'obligatorio' : form.camposFormulario[campo]}
+                    onChange={(e) => cambiarCampoFormulario(campo, e.target.value)}
+                    disabled={forzada}
+                  >
+                    {MODOS.map((m) => (
+                      <option key={m.valor} value={m.valor}>
+                        {m.texto}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              );
+            })}
+          </div>
         </fieldset>
 
         <fieldset className="cap-form__seccion">

@@ -58,6 +58,10 @@ const commonRules = [
     .optional()
     .isBoolean()
     .withMessage('Valor no válido.'),
+  body('camposFormulario')
+    .optional({ values: 'null' })
+    .isObject()
+    .withMessage('Configuración de formulario no válida.'),
   optionalCost('costoSocios'),
   optionalCost('costoNoSocios'),
   ...clasesRules,

@@ -1,3 +1,5 @@
+import { CAMPOS_POR_DEFECTO, resolverCampos } from './camposFormulario.js';
+
 // Conversión entre los datos de una capacitación (como los devuelve el backend) y el formulario.
 // En el formulario todo es texto o sí/no: un campo vacío es '' (el backend lo guarda como null).
 
@@ -54,6 +56,7 @@ export const VALORES_INICIALES = {
   asistenciaMinima: '75',
   cupo: '',
   estado: 'borrador',
+  camposFormulario: { ...CAMPOS_POR_DEFECTO },
   clases: [],
 };
 
@@ -87,6 +90,7 @@ export const aFormulario = (c) => ({
   asistenciaMinima: numero(c.asistenciaMinima ?? 75),
   cupo: numero(c.cupo),
   estado: c.estado || 'borrador',
+  camposFormulario: resolverCampos(c),
   clases: (c.clases?.length ? c.clases : [{}]).map(claseAFormulario),
 });
 

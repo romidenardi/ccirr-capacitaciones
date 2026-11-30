@@ -30,6 +30,8 @@ export const VALORES_INSCRIPCION_ADMIN = {
   esSocio: false,
   monto: '',
   comoSeEntero: '',
+  restriccionAlimentaria: '',
+  restriccionOtra: '',
 };
 
 const texto = (v) => (v === null || v === undefined ? '' : String(v));
@@ -47,7 +49,22 @@ export const inscripcionAFormulario = (i) => ({
   esSocio: Boolean(i.esSocio),
   monto: i.monto ? String(Number(i.monto)) : '',
   comoSeEntero: texto(i.comoSeEntero),
+  restriccionAlimentaria: texto(i.restriccionAlimentaria),
+  restriccionOtra: texto(i.restriccionOtra),
 });
 
 // En la edición, el CUIT no se cambia desde acá (la empresa se vincula aparte)
 export const aEnvioEdicion = ({ cuit, ...resto }) => resto;
+
+// "2 celíacos, 1 vegano y 1 otra (sin lactosa)". Vacío si nadie indicó restricciones.
+export const textoResumenRestricciones = (r) => {
+  if (!r) return '';
+  const partes = [];
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  if (r.celiaco) partes.push(plural(r.celiaco, 'celíaco', 'celíacos'));
+  if (r.vegano) partes.push(plural(r.vegano, 'vegano', 'veganos'));
+  if (r.vegetariano) partes.push(plural(r.vegetariano, 'vegetariano', 'vegetarianos'));
+  if (r.otras?.length) partes.push(`${plural(r.otras.length, 'otra', 'otras')} (${r.otras.join(', ')})`);
+  if (partes.length <= 1) return partes.join('');
+  return `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
+};

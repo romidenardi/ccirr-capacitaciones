@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import { ESTADOS_VISIBLES } from '../utils/inscripcion.js';
+import { textoRestriccion } from '../utils/camposFormulario.js';
 
 const CANALES = {
   mail: 'Mail del CCIRR',
@@ -32,6 +33,7 @@ export const generarExcelInscriptos = async ({ capacitacion, clases, inscripcion
     { header: 'Monto', key: 'monto', width: 12, style: { numFmt: '"$" #,##0' } },
     { header: 'Pago', key: 'pago', width: 22 },
     { header: 'Cómo se enteró', key: 'canal', width: 20 },
+    { header: 'Restricción alimentaria', key: 'restriccion', width: 22 },
     { header: 'Inscripción', key: 'fecha', width: 12, style: { numFmt: 'dd/mm/yyyy' } },
     ...clases.map((c, i) => ({ header: `Clase ${i + 1} (${fechaCorta(c.fecha)})`, key: `clase${i}`, width: 14 })),
     { header: 'Asistencias', key: 'asistencias', width: 12 },
@@ -45,14 +47,15 @@ export const generarExcelInscriptos = async ({ capacitacion, clases, inscripcion
       nombre: i.nombre,
       dni: i.dni || '',
       email: i.email,
-      telefono: i.telefono,
-      organizacion: i.organizacion,
+      telefono: i.telefono || '',
+      organizacion: i.organizacion || '',
       cuit: cuitConGuiones(i.cuit),
-      cargo: i.cargo,
+      cargo: i.cargo || '',
       socio: i.esSocio ? 'Sí' : 'No',
       monto: i.monto ? Number(i.monto) : null,
       pago: ESTADOS_VISIBLES[i.estadoVisible],
       canal: CANALES[i.comoSeEntero] || '',
+      restriccion: textoRestriccion(i),
       fecha: new Date(i.createdAt),
       asistencias: `${i.asistencia.asistidas}/${i.asistencia.totalClases}`,
       certificado: i.asistencia.cumple ? 'Sí' : 'No',

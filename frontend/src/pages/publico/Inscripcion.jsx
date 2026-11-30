@@ -13,6 +13,7 @@ import {
   montoAPagar,
 } from '../../utils/inscripcionForm.js';
 import { formatearCosto, formatearFecha, formatearHora, formatearModalidad } from '../../utils/formato.js';
+import { RESTRICCIONES, etiqueta } from '../../utils/camposFormulario.js';
 import './Inscripcion.css';
 
 // Formulario público de inscripción: /inscripcion/<slug-de-la-capacitacion>
@@ -98,7 +99,14 @@ function Inscripcion() {
 
   if (resultado) return <Confirmacion resultado={resultado} />;
 
-  const socio = esSocioEfectivo(empresa, form.esSocio);
+  const campos = capacitacion.campos;
+  const ver = (campo) => campos[campo] !== 'no_pedir';
+  // Organización que no se pide, u opcional y sin CUIT: no es socio (y el precio es el mismo para todos)
+  const sinOrganizacion =
+    campos.organizacion === 'no_pedir' || (campos.organizacion === 'opcional' && form.cuit.trim() === '');
+  const socio = sinOrganizacion ? false : esSocioEfectivo(empresa, form.esSocio);
+  // Falta completar la organización: obligatoria sin buscar todavía, u opcional con un CUIT a medio escribir
+  const organizacionPendiente = !sinOrganizacion && !empresa;
   const monto = socio === null ? null : montoAPagar(capacitacion, socio);
   const bloqueadaPorSocio = capacitacion.exclusivoSocios && socio === false;
   const pideComprobante = Boolean(monto);
@@ -126,92 +134,104 @@ function Inscripcion() {
               <Campo etiqueta="Mail">
                 <input type="email" name="email" value={form.email} onChange={cambiar} autoComplete="email" required />
               </Campo>
-              <Campo etiqueta="Teléfono">
-                <input
-                  type="tel"
-                  name="telefono"
-                  value={form.telefono}
-                  onChange={cambiar}
-                  autoComplete="tel"
-                  required
-                />
-              </Campo>
-              <Campo etiqueta="DNI (opcional)">
-                <input name="dni" value={form.dni} onChange={cambiar} inputMode="numeric" placeholder="Solo números" />
-              </Campo>
-              <Campo etiqueta="Fecha de nacimiento (opcional)">
-                <input type="date" name="fechaNacimiento" value={form.fechaNacimiento} onChange={cambiar} />
-              </Campo>
+              {ver('telefono') && (
+                <Campo etiqueta={etiqueta('Teléfono', campos.telefono)}>
+                  <input type="tel" name="telefono" value={form.telefono} onChange={cambiar} autoComplete="tel" />
+                </Campo>
+              )}
+              {ver('dni') && (
+                <Campo etiqueta={etiqueta('DNI', campos.dni)}>
+                  <input
+                    name="dni"
+                    value={form.dni}
+                    onChange={cambiar}
+                    inputMode="numeric"
+                    placeholder="Solo números"
+                  />
+                </Campo>
+              )}
+              {ver('fechaNacimiento') && (
+                <Campo etiqueta={etiqueta('Fecha de nacimiento', campos.fechaNacimiento)}>
+                  <input type="date" name="fechaNacimiento" value={form.fechaNacimiento} onChange={cambiar} />
+                </Campo>
+              )}
             </fieldset>
 
-            <fieldset className="inscripcion__grupo">
-              <legend>Tu organización</legend>
-              <Campo
-                etiqueta="CUIT de la organización"
-                ayuda="Si te inscribís a título personal, poné tu CUIT o CUIL."
-                ancho
-              >
-                <input
-                  name="cuit"
-                  value={form.cuit}
-                  onChange={cambiar}
-                  inputMode="numeric"
-                  placeholder="30-12345678-9"
-                  required
-                />
-              </Campo>
+            {(ver('organizacion') || ver('cargo')) && (
+              <fieldset className="inscripcion__grupo">
+                <legend>Tu organización</legend>
+                {ver('organizacion') && (
+                  <>
+                    <Campo
+                      etiqueta={etiqueta('CUIT de la organización', campos.organizacion)}
+                      ayuda="Si te inscribís a título personal, poné tu CUIT o CUIL."
+                      ancho
+                    >
+                      <input
+                        name="cuit"
+                        value={form.cuit}
+                        onChange={cambiar}
+                        inputMode="numeric"
+                        placeholder="30-12345678-9"
+                      />
+                    </Campo>
 
-              {form.cuit && soloDigitos(form.cuit).length >= 11 && !cuitCompleto && (
-                <p className="mensaje-error inscripcion__ancho">El CUIT no es válido. Revisá los números.</p>
-              )}
-              {buscandoCuit && <p className="texto-suave inscripcion__ancho">Buscando…</p>}
+                    {form.cuit && soloDigitos(form.cuit).length >= 11 && !cuitCompleto && (
+                      <p className="mensaje-error inscripcion__ancho">El CUIT no es válido. Revisá los números.</p>
+                    )}
+                    {buscandoCuit && <p className="texto-suave inscripcion__ancho">Buscando…</p>}
 
-              {empresa?.encontrada && (
-                <p className="inscripcion__organizacion inscripcion__ancho">
-                  <strong>{empresa.nombre}</strong>
-                  {empresa.esSocia && <span className="estado estado--publicada">Socia del CCIRR</span>}
-                </p>
-              )}
+                    {empresa?.encontrada && (
+                      <p className="inscripcion__organizacion inscripcion__ancho">
+                        <strong>{empresa.nombre}</strong>
+                        {empresa.esSocia && <span className="estado estado--publicada">Socia del CCIRR</span>}
+                      </p>
+                    )}
 
-              {empresa && !empresa.encontrada && (
-                <>
-                  <Campo etiqueta="Nombre de la organización" ancho>
-                    <input name="organizacion" value={form.organizacion} onChange={cambiar} required />
+                    {empresa && !empresa.encontrada && (
+                      <>
+                        <Campo etiqueta="Nombre de la organización" ancho>
+                          <input name="organizacion" value={form.organizacion} onChange={cambiar} />
+                        </Campo>
+                        <div className="campo inscripcion__ancho" role="radiogroup" aria-labelledby="pregunta-socio">
+                          <span className="campo__etiqueta" id="pregunta-socio">
+                            ¿Es socia del CCIRR?
+                          </span>
+                          <div className="inscripcion__opciones">
+                            <label className="casilla">
+                              <input
+                                type="radio"
+                                name="esSocio"
+                                value="si"
+                                checked={form.esSocio === 'si'}
+                                onChange={cambiar}
+                              />
+                              Sí
+                            </label>
+                            <label className="casilla">
+                              <input
+                                type="radio"
+                                name="esSocio"
+                                value="no"
+                                checked={form.esSocio === 'no'}
+                                onChange={cambiar}
+                              />
+                              No
+                            </label>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+
+                {ver('cargo') && (
+                  <Campo etiqueta={etiqueta('Tu cargo', campos.cargo)} ancho>
+                    <input name="cargo" value={form.cargo} onChange={cambiar} autoComplete="organization-title" />
                   </Campo>
-                  <div className="campo inscripcion__ancho" role="radiogroup" aria-labelledby="pregunta-socio">
-                    <span className="campo__etiqueta" id="pregunta-socio">
-                      ¿Es socia del CCIRR?
-                    </span>
-                    <div className="inscripcion__opciones">
-                      <label className="casilla">
-                        <input
-                          type="radio"
-                          name="esSocio"
-                          value="si"
-                          checked={form.esSocio === 'si'}
-                          onChange={cambiar}
-                        />
-                        Sí
-                      </label>
-                      <label className="casilla">
-                        <input
-                          type="radio"
-                          name="esSocio"
-                          value="no"
-                          checked={form.esSocio === 'no'}
-                          onChange={cambiar}
-                        />
-                        No
-                      </label>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <Campo etiqueta="Tu cargo" ancho>
-                <input name="cargo" value={form.cargo} onChange={cambiar} autoComplete="organization-title" required />
-              </Campo>
-            </fieldset>
+                )}
+              </fieldset>
+            )}
 
             {bloqueadaPorSocio ? (
               <p className="mensaje-aviso">
@@ -249,16 +269,53 @@ function Inscripcion() {
 
                 <fieldset className="inscripcion__grupo">
                   <legend>Para terminar</legend>
-                  <Campo etiqueta="¿Cómo te enteraste de esta capacitación? (opcional)" ancho>
-                    <select name="comoSeEntero" value={form.comoSeEntero} onChange={cambiar}>
-                      <option value="">Elegí una opción</option>
-                      {CANALES.map((c) => (
-                        <option key={c.valor} value={c.valor}>
-                          {c.texto}
-                        </option>
-                      ))}
-                    </select>
-                  </Campo>
+                  {ver('comoSeEntero') && (
+                    <Campo etiqueta={etiqueta('¿Cómo te enteraste de esta capacitación?', campos.comoSeEntero)} ancho>
+                      <select name="comoSeEntero" value={form.comoSeEntero} onChange={cambiar}>
+                        <option value="">Elegí una opción</option>
+                        {CANALES.map((c) => (
+                          <option key={c.valor} value={c.valor}>
+                            {c.texto}
+                          </option>
+                        ))}
+                      </select>
+                    </Campo>
+                  )}
+
+                  {ver('restriccionAlimentaria') && (
+                    <div className="campo inscripcion__ancho" role="radiogroup" aria-labelledby="pregunta-restriccion">
+                      <span className="campo__etiqueta" id="pregunta-restriccion">
+                        {etiqueta(
+                          '¿Tenés alguna restricción alimentaria que debamos considerar?',
+                          campos.restriccionAlimentaria,
+                        )}
+                      </span>
+                      <div className="inscripcion__opciones inscripcion__opciones--varias">
+                        {RESTRICCIONES.map((r) => (
+                          <label key={r.valor} className="casilla">
+                            <input
+                              type="radio"
+                              name="restriccionAlimentaria"
+                              value={r.valor}
+                              checked={form.restriccionAlimentaria === r.valor}
+                              onChange={cambiar}
+                            />
+                            {r.texto}
+                          </label>
+                        ))}
+                      </div>
+                      {form.restriccionAlimentaria === 'otra' && (
+                        <input
+                          name="restriccionOtra"
+                          value={form.restriccionOtra}
+                          onChange={cambiar}
+                          maxLength={200}
+                          placeholder="¿Cuál?"
+                          aria-label="Cuál es tu restricción alimentaria"
+                        />
+                      )}
+                    </div>
+                  )}
 
                   {/* Campo trampa: invisible para las personas. Si llega completo, es un robot. */}
                   <div className="inscripcion__trampa" aria-hidden="true">
@@ -293,12 +350,12 @@ function Inscripcion() {
                 <button
                   type="submit"
                   className="boton inscripcion__enviar"
-                  disabled={enviando || !form.consentimiento || faltaComprobante || !empresa}
+                  disabled={enviando || !form.consentimiento || faltaComprobante || organizacionPendiente}
                 >
                   {enviando ? 'Enviando…' : 'Inscribirme'}
                 </button>
-                {!empresa && <p className="campo__ayuda">Completá el CUIT para continuar.</p>}
-                {empresa && faltaComprobante && (
+                {organizacionPendiente && <p className="campo__ayuda">Completá el CUIT para continuar.</p>}
+                {!organizacionPendiente && faltaComprobante && (
                   <p className="campo__ayuda">Adjuntá el comprobante de pago para continuar.</p>
                 )}
               </>

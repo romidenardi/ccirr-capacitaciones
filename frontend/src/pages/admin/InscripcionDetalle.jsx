@@ -19,6 +19,7 @@ import {
   inscripcionAFormulario,
 } from '../../utils/inscripciones.js';
 import { CANALES } from '../../utils/inscripcionForm.js';
+import { RESTRICCIONES } from '../../utils/camposFormulario.js';
 import { formatearCosto, formatearFechaCorta } from '../../utils/formato.js';
 import { formatearCuit } from '../../utils/empresaForm.js';
 import { ESTADOS_MAIL, TIPOS_MAIL, fechaHora } from '../../utils/mails.js';
@@ -385,6 +386,23 @@ function InscripcionDetalle() {
               ))}
             </select>
           </label>
+          <label className="campo">
+            <span className="campo__etiqueta">Restricción alimentaria</span>
+            <select name="restriccionAlimentaria" value={form.restriccionAlimentaria} onChange={cambiar}>
+              <option value="">Sin dato</option>
+              {RESTRICCIONES.map((r) => (
+                <option key={r.valor} value={r.valor}>
+                  {r.texto}
+                </option>
+              ))}
+            </select>
+          </label>
+          {form.restriccionAlimentaria === 'otra' && (
+            <label className="campo">
+              <span className="campo__etiqueta">¿Cuál?</span>
+              <input name="restriccionOtra" value={form.restriccionOtra} onChange={cambiar} maxLength={200} />
+            </label>
+          )}
           <label className="casilla cap-form__ancho">
             <input type="checkbox" name="esSocio" checked={form.esSocio} onChange={cambiar} />
             Es socio/a del CCIRR

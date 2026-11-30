@@ -1,6 +1,7 @@
 import pkg from 'sequelize';
 const { DataTypes } = pkg;
 import sequelize from '../config/database.js';
+import { RESTRICCIONES } from '../utils/camposFormulario.js';
 
 export const CANALES = ['mail', 'whatsapp', 'web', 'redes', 'colega', 'otro'];
 // no_corresponde: capacitación sin costo para esta persona
@@ -15,18 +16,21 @@ const Inscripcion = sequelize.define(
     nombre: { type: DataTypes.STRING(100), allowNull: false },
     apellido: { type: DataTypes.STRING(100), allowNull: false },
     // Lo que la persona escribió en el formulario; empresaId la vincula con la empresa cargada
-    organizacion: { type: DataTypes.STRING(200), allowNull: false },
+    organizacion: { type: DataTypes.STRING(200), allowNull: true },
     // CUIT de la organización (o CUIT/CUIL propio si se inscribe a título personal), solo números
     cuit: { type: DataTypes.STRING(11), allowNull: true },
-    cargo: { type: DataTypes.STRING(120), allowNull: false },
+    cargo: { type: DataTypes.STRING(120), allowNull: true },
     dni: { type: DataTypes.STRING(15), allowNull: true },
     fechaNacimiento: { type: DataTypes.DATEONLY, allowNull: true },
-    telefono: { type: DataTypes.STRING(40), allowNull: false },
+    telefono: { type: DataTypes.STRING(40), allowNull: true },
     email: { type: DataTypes.STRING(200), allowNull: false, validate: { isEmail: true } },
     esSocio: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     // Lo que tenía que pagar al momento de inscribirse (null = sin costo). No cambia si después cambia el precio.
     monto: { type: DataTypes.DECIMAL(12, 2), allowNull: true },
     comoSeEntero: { type: DataTypes.ENUM(...CANALES), allowNull: true },
+    restriccionAlimentaria: { type: DataTypes.ENUM(...RESTRICCIONES), allowNull: true },
+    // Solo si eligió "otra": cuál
+    restriccionOtra: { type: DataTypes.STRING(200), allowNull: true },
     comprobantePagoUrl: { type: DataTypes.STRING(500), allowNull: true },
     estadoPago: { type: DataTypes.ENUM(...ESTADOS_PAGO), allowNull: false, defaultValue: 'no_corresponde' },
     // Si el pago se rechazó: el motivo (se usa en el mail que recibe la persona)

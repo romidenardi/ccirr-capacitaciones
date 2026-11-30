@@ -17,6 +17,7 @@ import {
 import { empresaParaCuit } from '../services/empresas.service.js';
 import { generarExcelInscriptos } from '../services/excel.service.js';
 import { notificarInscripcion, notificarPago } from '../services/notificaciones.service.js';
+import { resumenRestricciones } from '../utils/camposFormulario.js';
 
 // ---------- Ayudas ----------
 
@@ -102,9 +103,17 @@ const opcional = (valor) =>
 export const listInscripciones = asyncHandler(async (req, res) => {
   const contexto = await buscarCapacitacion(req.params.capacitacionId);
   const inscripciones = await listar(contexto.capacitacion.id, req.query);
-  const total = await Inscripcion.count({ where: { capacitacionId: contexto.capacitacion.id } });
+  const todas = await Inscripcion.findAll({
+    where: { capacitacionId: contexto.capacitacion.id },
+    attributes: ['restriccionAlimentaria', 'restriccionOtra'],
+  });
   res.json({
-    capacitacion: { ...contexto.capacitacion.toJSON(), clases: contexto.clases, inscriptos: total },
+    capacitacion: {
+      ...contexto.capacitacion.toJSON(),
+      clases: contexto.clases,
+      inscriptos: todas.length,
+      restricciones: resumenRestricciones(todas),
+    },
     inscripciones: inscripciones.map((i) => aRespuesta(i, contexto)),
   });
 });
@@ -136,7 +145,8 @@ export const createInscripcion = asyncHandler(async (req, res) => {
     }
 
     const cuit = soloDigitos(b.cuit) || null;
-    const organizacion = b.organizacion.trim().replace(/\s+/g, ' ');
+    const organizacion = opcional(b.organizacion)?.replace(/\s+/g, ' ') ?? null;
+    if (cuit && !organizacion) throw httpError('Escribí el nombre de la organización del CUIT.');
     const empresa = cuit ? await empresaParaCuit({ cuit, organizacion }, transaction) : null;
     const verificada = empresa && !empresa.pendienteRevision;
     const esSocio = verificada ? empresa.esSocia : Boolean(b.esSocio);
@@ -150,14 +160,16 @@ export const createInscripcion = asyncHandler(async (req, res) => {
         apellido: b.apellido.trim(),
         organizacion: verificada ? empresa.nombre : organizacion,
         cuit,
-        cargo: opcional(b.cargo) || '-',
+        cargo: opcional(b.cargo),
         dni: opcional(b.dni),
         fechaNacimiento: opcional(b.fechaNacimiento),
-        telefono: opcional(b.telefono) || '-',
+        telefono: opcional(b.telefono),
         email,
         esSocio,
         monto,
         comoSeEntero: opcional(b.comoSeEntero),
+        restriccionAlimentaria: opcional(b.restriccionAlimentaria),
+        restriccionOtra: b.restriccionAlimentaria === 'otra' ? opcional(b.restriccionOtra) : null,
         estadoPago: estadoPagoInicial(monto),
         tokenAcceso: generarToken(crypto.randomBytes(32)),
       },
@@ -184,6 +196,8 @@ const CAMPOS_EDITABLES = [
   'esSocio',
   'monto',
   'comoSeEntero',
+  'restriccionAlimentaria',
+  'restriccionOtra',
   'empresaId',
 ];
 

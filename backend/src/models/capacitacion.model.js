@@ -27,6 +27,9 @@ const Capacitacion = sequelize.define(
     // Porcentaje de clases al que hay que asistir para recibir el certificado (1 a 100)
     asistenciaMinima: { type: DataTypes.TINYINT.UNSIGNED, allowNull: false, defaultValue: 75 },
     cupo: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
+    // Qué campos pide el formulario público y cuáles son obligatorios (ver utils/camposFormulario.js).
+    // null = valores por defecto.
+    camposFormulario: { type: DataTypes.JSON, allowNull: true },
     estado: { type: DataTypes.ENUM(...ESTADOS_CAPACITACION), allowNull: false, defaultValue: 'borrador' },
   },
   { tableName: 'capacitaciones' },

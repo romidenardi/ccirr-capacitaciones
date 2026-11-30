@@ -7,6 +7,7 @@ import { detectarTipo, guardarArchivo, borrarArchivo } from '../utils/archivos.j
 import { montoAPagar, estadoPagoInicial, generarToken } from '../utils/inscripcion.js';
 import { empresaParaCuit } from '../services/empresas.service.js';
 import { notificarInscripcion } from '../services/notificaciones.service.js';
+import { resolverCampos } from '../utils/camposFormulario.js';
 
 // Lo que ve cualquier persona de una capacitación publicada. El link virtual NO se muestra acá:
 // llega solo a las personas inscriptas (por mail y en su acceso personal).
@@ -23,6 +24,7 @@ const datosPublicos = (c, inscriptos) => ({
   entregaMaterial: c.entregaMaterial,
   entregaCertificado: c.entregaCertificado,
   cupoCompleto: Boolean(c.cupo) && inscriptos >= c.cupo,
+  campos: resolverCampos(c),
   clases: c.clases.map((k) => ({
     fecha: k.fecha,
     horaInicio: k.horaInicio,
@@ -63,6 +65,50 @@ export const buscarEmpresaPorCuit = asyncHandler(async (req, res) => {
   res.json({ encontrada: true, nombre: empresa.nombre, esSocia: empresa.esSocia && !empresa.pendienteRevision });
 });
 
+// Mensaje si falta un campo obligatorio
+const FALTA = {
+  telefono: 'Escribí un teléfono.',
+  dni: 'Escribí tu DNI.',
+  fechaNacimiento: 'Completá tu fecha de nacimiento.',
+  organizacion: 'Completá el CUIT y el nombre de la organización.',
+  cargo: 'Escribí tu cargo.',
+  comoSeEntero: 'Contanos cómo te enteraste de la capacitación.',
+  restriccionAlimentaria: 'Indicá si tenés alguna restricción alimentaria.',
+};
+
+const texto = (valor) => (valor && String(valor).trim() ? String(valor).trim().replace(/\s+/g, ' ') : null);
+
+// Toma del formulario solo los campos que pide esta capacitación y controla los obligatorios.
+// Los que no se piden quedan vacíos aunque lleguen con algún valor.
+export const leerCampos = (body, campos) => {
+  const valores = {
+    telefono: texto(body.telefono),
+    dni: texto(body.dni),
+    fechaNacimiento: texto(body.fechaNacimiento),
+    cargo: texto(body.cargo),
+    comoSeEntero: texto(body.comoSeEntero),
+    restriccionAlimentaria: texto(body.restriccionAlimentaria),
+    cuit: soloDigitos(body.cuit) || null,
+    organizacion: texto(body.organizacion),
+  };
+  for (const [campo, modo] of Object.entries(campos)) {
+    const presente = campo === 'organizacion' ? valores.cuit && valores.organizacion : valores[campo];
+    if (modo === 'obligatorio' && !presente) throw httpError(FALTA[campo]);
+    if (modo === 'no_pedir') {
+      if (campo === 'organizacion') Object.assign(valores, { cuit: null, organizacion: null });
+      else valores[campo] = null;
+    }
+  }
+  // Organización a medias (CUIT sin nombre o al revés): no se puede vincular a una empresa
+  if (Boolean(valores.cuit) !== Boolean(valores.organizacion)) throw httpError(FALTA.organizacion);
+
+  valores.restriccionOtra = valores.restriccionAlimentaria === 'otra' ? texto(body.restriccionOtra) : null;
+  if (valores.restriccionAlimentaria === 'otra' && !valores.restriccionOtra) {
+    throw httpError('Contanos cuál es tu restricción alimentaria.');
+  }
+  return valores;
+};
+
 export const crearInscripcion = asyncHandler(async (req, res) => {
   const b = req.body;
 
@@ -91,13 +137,14 @@ export const crearInscripcion = asyncHandler(async (req, res) => {
         throw httpError('Ya hay una inscripción con ese mail en esta capacitación.', 409);
       }
 
-      const cuit = soloDigitos(b.cuit);
-      const organizacion = b.organizacion.trim().replace(/\s+/g, ' ');
-      const empresa = await empresaParaCuit({ cuit, organizacion }, transaction);
+      const datos = leerCampos(b, resolverCampos(capacitacion));
+      const { cuit, organizacion } = datos;
+      const empresa = cuit ? await empresaParaCuit({ cuit, organizacion }, transaction) : null;
 
       // Empresa ya verificada: manda lo que diga la base. Empresa nueva o a revisar: lo que declaró la persona.
-      const verificada = !empresa.pendienteRevision;
-      const esSocio = verificada ? empresa.esSocia : b.esSocio === 'true' || b.esSocio === true;
+      // Sin organización (el formulario no la pide): no es socio, y el precio es el mismo para todos.
+      const verificada = empresa && !empresa.pendienteRevision;
+      const esSocio = verificada ? empresa.esSocia : Boolean(empresa) && (b.esSocio === 'true' || b.esSocio === true);
 
       if (capacitacion.exclusivoSocios && !esSocio) {
         throw httpError('Esta capacitación es exclusiva para socios del CCIRR.', 403);
@@ -110,23 +157,24 @@ export const crearInscripcion = asyncHandler(async (req, res) => {
 
       if (monto && req.file) claveArchivo = await guardarArchivo(req.file.buffer, 'comprobantes', archivo.ext);
 
-      const opcional = (valor) => (valor && String(valor).trim() ? String(valor).trim() : null);
       const inscripcion = await Inscripcion.create(
         {
           capacitacionId: capacitacion.id,
-          empresaId: empresa.id,
+          empresaId: empresa?.id ?? null,
           nombre: b.nombre.trim(),
           apellido: b.apellido.trim(),
           organizacion: verificada ? empresa.nombre : organizacion,
           cuit,
-          cargo: b.cargo.trim(),
-          dni: opcional(b.dni),
-          fechaNacimiento: opcional(b.fechaNacimiento),
-          telefono: b.telefono.trim(),
+          cargo: datos.cargo,
+          dni: datos.dni,
+          fechaNacimiento: datos.fechaNacimiento,
+          telefono: datos.telefono,
           email,
           esSocio,
           monto,
-          comoSeEntero: opcional(b.comoSeEntero),
+          comoSeEntero: datos.comoSeEntero,
+          restriccionAlimentaria: datos.restriccionAlimentaria,
+          restriccionOtra: datos.restriccionOtra,
           comprobantePagoUrl: claveArchivo,
           estadoPago: estadoPagoInicial(monto),
           tokenAcceso: generarToken(crypto.randomBytes(32)),

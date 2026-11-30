@@ -18,6 +18,7 @@ const CAMPOS = [
   'entregaCertificado',
   'asistenciaMinima',
   'cupo',
+  'camposFormulario',
   'estado',
 ];
 

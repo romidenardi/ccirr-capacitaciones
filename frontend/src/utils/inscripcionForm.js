@@ -12,6 +12,8 @@ export const VALORES_INSCRIPCION = {
   esSocio: '', // 'si' | 'no' (solo se pregunta si la organización no está cargada)
   cargo: '',
   comoSeEntero: '',
+  restriccionAlimentaria: '',
+  restriccionOtra: '',
   consentimiento: false,
   sitioWeb: '', // campo trampa para robots: queda vacío
 };
@@ -55,11 +57,14 @@ export const armarEnvio = (form, { empresa, comprobante }) => {
     'telefono',
     'cargo',
     'comoSeEntero',
+    'restriccionAlimentaria',
+    'restriccionOtra',
     'sitioWeb',
   ];
   for (const campo of campos) datos.append(campo, form[campo]);
-  datos.append('cuit', form.cuit);
-  datos.append('organizacion', empresa?.encontrada ? empresa.nombre : form.organizacion);
+  // Sin búsqueda de CUIT (la organización no se pide o quedó vacía): no se envía organización
+  datos.append('cuit', empresa ? form.cuit : '');
+  datos.append('organizacion', empresa?.encontrada ? empresa.nombre : empresa ? form.organizacion : '');
   datos.append('esSocio', String(esSocioEfectivo(empresa, form.esSocio) === true));
   datos.append('consentimiento', String(form.consentimiento));
   if (comprobante) datos.append('comprobante', comprobante);
