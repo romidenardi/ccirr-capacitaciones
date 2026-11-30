@@ -27,3 +27,6 @@ export const pesos = (monto) =>
 const MODALIDADES = { presencial: 'Presencial', virtual: 'Virtual', hibrida: 'Híbrida' };
 export const modalidad = (m) => MODALIDADES[m] || m;
 export const usaLink = (m) => m === 'virtual' || m === 'hibrida';
+
+// Las fechas y horas de las clases están en hora de Argentina (UTC-3, sin horario de verano)
+export const inicioDeClase = (clase) => new Date(`${clase.fecha}T${String(clase.horaInicio).slice(0, 5)}:00-03:00`);

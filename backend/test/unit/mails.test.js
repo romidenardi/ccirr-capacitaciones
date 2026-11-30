@@ -48,3 +48,19 @@ test('el recordatorio dice qué clase es', () => {
   assert.match(m.asunto, /clase 2 de/);
   assert.ok(m.texto.includes('https://meet.google.com/abc'));
 });
+
+test('el aviso de recordatorio depende de la cantidad de clases y de cuánto falta', () => {
+  const insc = { nombre: 'Ana', estadoPago: 'no_corresponde', monto: null };
+  const antes = new Date('2027-01-01T12:00:00Z');
+  const varias = mailInscripcion({ inscripcion: insc, capacitacion, clases, habilitada: true, ahora: antes });
+  assert.ok(varias.texto.includes('Antes de cada clase te vamos a mandar un recordatorio.'));
+
+  const una = mailInscripcion({ inscripcion: insc, capacitacion, clases: [clases[0]], habilitada: true, ahora: antes });
+  assert.ok(una.texto.includes('Antes del evento te vamos a mandar un recordatorio.'));
+
+  // Inscripción cuando faltan menos de 24 horas para la única clase: no promete recordatorio
+  const tarde = new Date('2027-03-02T12:00:00Z');
+  const sin = mailInscripcion({ inscripcion: insc, capacitacion, clases: [clases[0]], habilitada: true, ahora: tarde });
+  assert.ok(!sin.texto.includes('recordatorio'));
+  assert.ok(!sin.html.includes('recordatorio'));
+});

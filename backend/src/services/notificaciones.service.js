@@ -9,6 +9,7 @@ import {
   mailRecordatorio,
   mailUsuario,
 } from '../mails/plantillas.js';
+import { inicioDeClase } from '../mails/formato.js';
 
 // Qué mail se manda y cuándo. Las plantillas están en src/mails/plantillas.js.
 
@@ -68,8 +69,7 @@ export const notificarUsuario = ({ usuario, passwordTemporal, motivo }) =>
 const HORAS_ANTES = 24;
 const HORA = 60 * 60 * 1000;
 
-// Las fechas y horas de las clases están en hora de Argentina (UTC-3, sin horario de verano)
-export const inicioDeClase = (clase) => new Date(`${clase.fecha}T${String(clase.horaInicio).slice(0, 5)}:00-03:00`);
+export { inicioDeClase };
 
 // Clases que empiezan dentro de las próximas 24 horas: recordatorio a cada persona inscripta,
 // salvo pagos rechazados y quienes se inscribieron cuando ya faltaban menos de 24 horas

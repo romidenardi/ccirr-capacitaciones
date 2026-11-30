@@ -1,4 +1,4 @@
-import { escapar, fechaLarga, hora, modalidad, pesos, usaLink } from './formato.js';
+import { escapar, fechaLarga, hora, inicioDeClase, modalidad, pesos, usaLink } from './formato.js';
 
 // Plantillas de los mails. Cada una devuelve { asunto, html, texto }.
 // El HTML usa tablas y estilos en línea porque es lo único que todos los programas de correo muestran bien.
@@ -64,7 +64,17 @@ const tieneVirtual = (clases) => clases.some((c) => usaLink(c.modalidad));
 
 // ---------- Inscripción ----------
 
-export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada }) => {
+// Aviso de recordatorio: solo si queda alguna clase que empiece en más de 24 horas
+// (los recordatorios salen 24 horas antes; si falta menos, ya no se manda)
+const avisoRecordatorio = (clases, ahora) => {
+  const limite = ahora.getTime() + 24 * 60 * 60 * 1000;
+  if (!clases.some((c) => inicioDeClase(c).getTime() > limite)) return '';
+  return clases.length > 1
+    ? 'Antes de cada clase te vamos a mandar un recordatorio.'
+    : 'Antes del evento te vamos a mandar un recordatorio.';
+};
+
+export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada, ahora = new Date() }) => {
   const asunto = `Inscripción: ${capacitacion.nombre}`;
   const pagoPendiente = inscripcion.estadoPago === 'pendiente';
   const conComprobante = Boolean(inscripcion.comprobantePagoUrl);
@@ -85,6 +95,7 @@ export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada 
     pagoTexto = `Tu pago de ${pesos(inscripcion.monto)} está pendiente. Para completar la inscripción, respondé este mail con el comprobante.${capacitacion.instruccionesPago ? `\n\n${capacitacion.instruccionesPago}` : ''}`;
   }
 
+  const recordatorio = avisoRecordatorio(clases, ahora);
   const avisoLink =
     !habilitada && tieneVirtual(clases)
       ? 'El link de acceso a las clases virtuales te llega cuando confirmemos el pago.'
@@ -97,7 +108,7 @@ export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada 
       clasesHtml(clases, { conLink: habilitada }) +
       pagoHtml +
       (avisoLink ? parrafo(avisoLink) : '') +
-      parrafo('Antes de cada clase te vamos a mandar un recordatorio.'),
+      (recordatorio ? parrafo(recordatorio) : ''),
   });
   const texto = [
     `¡Hola, ${inscripcion.nombre}! Tu inscripción está registrada.`,
@@ -105,7 +116,7 @@ export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada 
     clasesTexto(clases, { conLink: habilitada }),
     pagoTexto,
     avisoLink,
-    'Antes de cada clase te vamos a mandar un recordatorio.',
+    recordatorio,
   ]
     .filter(Boolean)
     .join('\n\n');
