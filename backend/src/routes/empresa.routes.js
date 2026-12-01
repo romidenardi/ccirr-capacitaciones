@@ -7,6 +7,7 @@ import {
   createEmpresa,
   updateEmpresa,
   deleteEmpresa,
+  enviarAccesoEmpresa,
 } from '../controllers/empresa.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
@@ -44,5 +45,6 @@ router.get('/:id', getEmpresa);
 router.post('/', createRules, validate, createEmpresa);
 router.put('/:id', updateRules, validate, updateEmpresa);
 router.delete('/:id', deleteEmpresa);
+router.post('/:id/acceso', enviarAccesoEmpresa);
 
 export default router;

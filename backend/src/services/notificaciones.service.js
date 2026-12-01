@@ -10,6 +10,7 @@ import {
   mailUsuario,
   mailMaterial,
   mailCertificado,
+  mailAccesoEmpresa,
 } from '../mails/plantillas.js';
 import { inicioDeClase } from '../mails/formato.js';
 
@@ -180,3 +181,14 @@ export const notificarCertificado = async (inscripcion, capacitacion) =>
     inscripcion,
     mailCertificado({ inscripcion, capacitacion, urlPersonal: urlPersonal(inscripcion) }),
   );
+
+// ---------- Acceso de empresas ----------
+
+export const urlEmpresa = (empresa) => `${process.env.APP_URL}/empresa/${empresa.tokenAcceso}`;
+
+export const notificarAccesoEmpresa = (empresa) =>
+  encolarMail({
+    tipo: 'empresa',
+    destinatario: empresa.emailContacto,
+    ...mailAccesoEmpresa({ empresa, url: urlEmpresa(empresa) }),
+  });

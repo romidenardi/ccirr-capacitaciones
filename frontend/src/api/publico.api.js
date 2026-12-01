@@ -14,3 +14,9 @@ export const urlMaterial = (token, materialId) =>
 export const urlCertificado = (token) => `${import.meta.env.VITE_API_URL}/publico/mi-inscripcion/${token}/certificado`;
 export const validarCertificado = (codigo) =>
   api.get(`/publico/certificados/${encodeURIComponent(codigo)}`).then((res) => res.data);
+
+// Acceso de empresas
+export const pedirAccesoEmpresa = (email) => api.post('/publico/empresas/acceso', { email }).then((res) => res.data);
+export const getPortalEmpresa = (token) => api.get(`/publico/empresa/${token}`).then((res) => res.data);
+export const urlCertificadoEmpresa = (token, inscripcionId) =>
+  `${import.meta.env.VITE_API_URL}/publico/empresa/${token}/certificados/${inscripcionId}`;

@@ -1,0 +1,41 @@
+.acceso-empresas {
+  max-width: 36rem;
+}
+
+.acceso-empresas__form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.acceso-empresas__form .campo {
+  align-self: stretch;
+}
+
+.acceso-empresas__parrafo {
+  margin: 0 0 0.5rem;
+}
+
+.acceso-empresas__parrafo:last-child {
+  margin-bottom: 0;
+}
+
+/* Portal de la empresa */
+.portal {
+  max-width: 56rem;
+}
+
+.portal__capacitacion {
+  margin-top: 2rem;
+}
+
+.portal__capacitacion h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.portal__fechas {
+  margin: 0 0 0.75rem;
+}

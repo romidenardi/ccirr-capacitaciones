@@ -9,6 +9,9 @@ import {
   descargarMiMaterial,
   descargarMiCertificado,
   validarCertificado,
+  solicitarAccesoEmpresa,
+  getPortalEmpresa,
+  descargarCertificadoEmpresa,
 } from '../controllers/publico.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { subirComprobante } from '../config/multer.js';
@@ -36,6 +39,8 @@ const limiteInscripciones = limite(
 );
 const limiteCuit = limite(60, 15, 'Demasiadas búsquedas. Esperá unos minutos.');
 const limiteAcceso = limite(120, 15, 'Demasiados pedidos. Esperá unos minutos.');
+// Pedidos de acceso de empresas: pocos por conexión, para que no se use para mandar mails masivos
+const limitePedidoAcceso = limite(5, 15, 'Ya pediste el acceso varias veces. Esperá unos minutos y revisá tu mail.');
 
 const inscripcionRules = [
   body('nombre').trim().notEmpty().withMessage('Escribí tu nombre.').isLength({ max: 100 }),
@@ -82,5 +87,15 @@ router.get('/mi-inscripcion/:token', limiteAcceso, getMiInscripcion);
 router.get('/mi-inscripcion/:token/materiales/:materialId', limiteAcceso, descargarMiMaterial);
 router.get('/mi-inscripcion/:token/certificado', limiteAcceso, descargarMiCertificado);
 router.get('/certificados/:codigo', limiteCuit, param('codigo').isLength({ max: 30 }), validate, validarCertificado);
+
+router.post(
+  '/empresas/acceso',
+  limitePedidoAcceso,
+  body('email').trim().isEmail().withMessage('Escribí un mail válido.'),
+  validate,
+  solicitarAccesoEmpresa,
+);
+router.get('/empresa/:token', limiteAcceso, getPortalEmpresa);
+router.get('/empresa/:token/certificados/:inscripcionId', limiteAcceso, descargarCertificadoEmpresa);
 
 export default router;

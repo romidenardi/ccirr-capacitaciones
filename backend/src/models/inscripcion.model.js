@@ -42,6 +42,8 @@ const Inscripcion = sequelize.define(
     certificadoEmitidoAt: { type: DataTypes.DATE, allowNull: true },
     // Cuándo aceptó el uso de sus datos personales
     consentimientoAt: { type: DataTypes.DATE, allowNull: true },
+    // Aceptó que su organización vea su asistencia y su certificado (texto de consentimiento actual)
+    comparteConOrganizacion: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   },
   {
     tableName: 'inscripciones',

@@ -13,6 +13,7 @@ import Mails from '../pages/admin/Mails.jsx';
 import Material from '../pages/admin/Material.jsx';
 import Certificados from '../pages/admin/Certificados.jsx';
 import Validar from '../pages/publico/Validar.jsx';
+import PortalEmpresa from '../pages/empresas/PortalEmpresa.jsx';
 import CambiarPassword from '../pages/CambiarPassword.jsx';
 import Inscripcion from '../pages/publico/Inscripcion.jsx';
 import MiInscripcion from '../pages/asistentes/MiInscripcion.jsx';
@@ -34,6 +35,7 @@ function AppRoutes() {
         <Route path="/validar" element={<Validar />} />
         <Route path="/validar/:codigo" element={<Validar />} />
         <Route path="/acceso-empresas" element={<AccesoEmpresas />} />
+        <Route path="/empresa/:token" element={<PortalEmpresa />} />
 
         {/* Administración: piden sesión iniciada */}
         <Route element={<RutaProtegida />}>

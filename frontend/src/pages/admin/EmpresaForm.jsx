@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { createEmpresa, deleteEmpresa, getEmpresa, getRubros, updateEmpresa } from '../../api/empresas.api.js';
+import {
+  createEmpresa,
+  deleteEmpresa,
+  enviarAccesoEmpresa,
+  getEmpresa,
+  getRubros,
+  updateEmpresa,
+} from '../../api/empresas.api.js';
 import { mensajeDeError } from '../../api/axios.js';
 import { VALORES_INICIALES_EMPRESA, empresaAFormulario } from '../../utils/empresaForm.js';
 import { formatearFechaCorta } from '../../utils/formato.js';
@@ -65,6 +72,22 @@ function EmpresaForm() {
       setError(mensajeDeError(err, 'No se pudo guardar. Revisá los datos.'));
     } finally {
       setGuardando(false);
+    }
+  };
+
+  const enviarAcceso = async (renovar) => {
+    const destino = empresa.emailContacto;
+    const pregunta = renovar
+      ? `¿Renovar el link de acceso? El anterior deja de funcionar y el nuevo se envía a ${destino}.`
+      : `¿Enviar el link de acceso a ${destino}?`;
+    if (!window.confirm(pregunta)) return;
+    setError('');
+    try {
+      await enviarAccesoEmpresa(id, renovar);
+      setEmpresa((actual) => ({ ...actual, accesoActivo: true }));
+      setAviso(renovar ? `Link renovado y enviado a ${destino}.` : `Link de acceso enviado a ${destino}.`);
+    } catch (err) {
+      setError(mensajeDeError(err));
     }
   };
 
@@ -173,6 +196,36 @@ function EmpresaForm() {
           )}
         </div>
       </form>
+
+      {!esNueva && (
+        <section className="cap-form__seccion cap-form__seccion--lista">
+          <h2 className="cap-form__titulo-seccion">Acceso de la empresa</h2>
+          {!empresa.emailContacto ? (
+            <p className="texto-suave">
+              Para darle acceso, cargá el mail de contacto y guardá los cambios. La empresa va a ver a su personal
+              inscripto, su asistencia y sus certificados.
+            </p>
+          ) : (
+            <>
+              <p className="texto-suave">
+                {empresa.accesoActivo
+                  ? `Ya tiene un link de acceso. Si lo pide de nuevo desde «Acceso empresas», le llega a ${empresa.emailContacto}.`
+                  : `Todavía no se le envió el acceso. Le llega a ${empresa.emailContacto}.`}
+              </p>
+              <div className="cap-form__acciones">
+                <button type="button" className="boton boton--secundario" onClick={() => enviarAcceso(false)}>
+                  {empresa.accesoActivo ? 'Reenviar el link de acceso' : 'Enviar el link de acceso'}
+                </button>
+                {empresa.accesoActivo && (
+                  <button type="button" className="clase__accion" onClick={() => enviarAcceso(true)}>
+                    Renovar el link (el anterior deja de funcionar)
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       {!esNueva && (
         <section className="cap-form__seccion cap-form__seccion--lista">

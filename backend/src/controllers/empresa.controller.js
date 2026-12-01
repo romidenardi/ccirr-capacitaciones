@@ -5,6 +5,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
 import { pick } from '../utils/pick.js';
 import { soloDigitos } from '../utils/cuit.js';
+import { enviarAcceso } from '../services/accesoEmpresas.service.js';
 
 const CAMPOS = ['nombre', 'rubro', 'cuit', 'emailContacto', 'esSocia', 'pendienteRevision'];
 
@@ -91,7 +92,8 @@ export const getEmpresa = asyncHandler(async (req, res) => {
     include: [{ model: Capacitacion, attributes: ['id', 'nombre'] }],
     order: [['createdAt', 'DESC']],
   });
-  res.json({ ...empresa.toJSON(), inscripciones });
+  const conToken = await Empresa.scope('conToken').findByPk(empresa.id, { attributes: ['tokenAcceso'] });
+  res.json({ ...empresa.toJSON(), accesoActivo: Boolean(conToken.tokenAcceso), inscripciones });
 });
 
 export const createEmpresa = asyncHandler(async (req, res) => {
@@ -115,4 +117,12 @@ export const deleteEmpresa = asyncHandler(async (req, res) => {
   const empresa = await findEmpresa(req.params.id);
   await empresa.destroy();
   res.status(204).end();
+});
+
+// Envía el link de acceso al mail de contacto. Con { renovar: true }, el link anterior deja de funcionar.
+export const enviarAccesoEmpresa = asyncHandler(async (req, res) => {
+  const empresa = await findEmpresa(req.params.id);
+  if (!empresa.emailContacto) throw httpError('Cargá el mail de contacto de la empresa para enviarle el acceso.');
+  await enviarAcceso(empresa.id, { renovar: req.body.renovar === true });
+  res.status(202).json({ enviadoA: empresa.emailContacto });
 });

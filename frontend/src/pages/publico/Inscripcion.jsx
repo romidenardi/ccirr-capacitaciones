@@ -335,8 +335,9 @@ function Inscripcion() {
                     <input type="checkbox" name="consentimiento" checked={form.consentimiento} onChange={cambiar} />
                     <span>
                       Acepto que el Centro Comercial e Industrial de Rafaela y la Región use mis datos personales para
-                      gestionar esta inscripción, enviarme información sobre la capacitación y emitir el certificado.
-                      Puedo pedir que se corrijan o eliminen comunicándome con el Centro.
+                      gestionar esta inscripción, enviarme información sobre la capacitación y emitir el certificado, y
+                      que comparta con la organización que indiqué mi asistencia y mi certificado. Puedo pedir que se
+                      corrijan o eliminen comunicándome con el Centro.
                     </span>
                   </label>
                 </fieldset>

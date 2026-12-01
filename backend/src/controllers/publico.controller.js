@@ -13,6 +13,11 @@ import { estaHabilitada } from '../services/notificaciones.service.js';
 import { enviarPdf } from './certificado.controller.js';
 import { buscarPorCodigo } from '../services/certificados.service.js';
 import { normalizarCodigo } from '../utils/certificado.js';
+import {
+  buscarPorToken as buscarEmpresaPorToken,
+  capacitacionesDeEmpresa,
+  enviarAcceso,
+} from '../services/accesoEmpresas.service.js';
 
 // Lo que ve cualquier persona de una capacitación publicada. El link virtual NO se muestra acá:
 // llega solo a las personas inscriptas (por mail y en su acceso personal).
@@ -184,6 +189,7 @@ export const crearInscripcion = asyncHandler(async (req, res) => {
           estadoPago: estadoPagoInicial(monto),
           tokenAcceso: generarToken(crypto.randomBytes(32)),
           consentimientoAt: new Date(),
+          comparteConOrganizacion: Boolean(empresa),
         },
         { transaction },
       );
@@ -313,4 +319,40 @@ export const descargarMiMaterial = asyncHandler(async (req, res) => {
   });
   if (!material) throw httpError('Material no encontrado.', 404);
   enviarArchivo(res, material);
+});
+
+// ---------- Acceso de empresas ----------
+
+// Pedido del link desde la página pública. La respuesta es siempre la misma, exista o no el mail,
+// para que no se pueda averiguar qué empresas están cargadas.
+export const solicitarAccesoEmpresa = asyncHandler(async (req, res) => {
+  const email = String(req.body.email || '')
+    .trim()
+    .toLowerCase();
+  const empresas = await Empresa.findAll({ where: { emailContacto: email }, attributes: ['id'] });
+  for (const e of empresas) {
+    enviarAcceso(e.id).catch((error) => console.error('[mail] Acceso empresa:', error.message));
+  }
+  res.status(202).json({ ok: true });
+});
+
+const empresaDelToken = async (token) => {
+  const empresa = await buscarEmpresaPorToken(token);
+  if (!empresa) throw httpError('Este link de acceso no es válido o fue renovado. Pedí uno nuevo.', 404);
+  return empresa;
+};
+
+export const getPortalEmpresa = asyncHandler(async (req, res) => {
+  const empresa = await empresaDelToken(req.params.token);
+  res.json({ empresa: { nombre: empresa.nombre }, capacitaciones: await capacitacionesDeEmpresa(empresa) });
+});
+
+export const descargarCertificadoEmpresa = asyncHandler(async (req, res) => {
+  const empresa = await empresaDelToken(req.params.token);
+  const inscripcion = await Inscripcion.findOne({
+    where: { id: req.params.inscripcionId, empresaId: empresa.id, comparteConOrganizacion: true },
+  });
+  if (!inscripcion?.codigoCertificado) throw httpError('Certificado no disponible.', 404);
+  const capacitacion = await Capacitacion.findByPk(inscripcion.capacitacionId);
+  await enviarPdf(res, capacitacion, inscripcion, { descarga: true });
 });

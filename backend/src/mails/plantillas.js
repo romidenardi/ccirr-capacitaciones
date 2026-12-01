@@ -257,6 +257,29 @@ export const mailCertificado = ({ inscripcion, capacitacion, urlPersonal }) => {
   return { asunto, html, texto };
 };
 
+// ---------- Acceso de empresas ----------
+
+export const mailAccesoEmpresa = ({ empresa, url }) => {
+  const asunto = 'Acceso a las capacitaciones de tu equipo';
+  const html = base({
+    titulo: `Acceso para ${empresa.nombre}`,
+    cuerpo:
+      parrafo(
+        'Desde este link podés ver las capacitaciones del CCIRR en las que participa tu equipo, su asistencia y descargar sus certificados.',
+      ) +
+      boton('Ver las capacitaciones de mi equipo', url) +
+      parrafo(
+        '<span style="color:#5f5f5f;font-size:14px;">El link es personal de la empresa: no lo compartas fuera de ella. Si dejás de necesitarlo o cambia la persona de contacto, pedinos que lo renovemos.</span>',
+      ),
+  });
+  const texto = [
+    `Acceso para ${empresa.nombre}.`,
+    `Desde este link podés ver las capacitaciones del CCIRR en las que participa tu equipo, su asistencia y descargar sus certificados: ${url}`,
+    'El link es personal de la empresa: no lo compartas fuera de ella.',
+  ].join('\n\n');
+  return { asunto, html, texto };
+};
+
 // ---------- Usuarios ----------
 
 export const mailUsuario = ({ nombre, email, passwordTemporal, urlIngreso, motivo }) => {
