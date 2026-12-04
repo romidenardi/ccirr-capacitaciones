@@ -21,6 +21,7 @@ import ClasesEditor from '../../components/capacitaciones/ClasesEditor.jsx';
 import Pestanas from '../../components/capacitaciones/Pestanas.jsx';
 import { CAMPOS, MODOS, requiereOrganizacion } from '../../utils/camposFormulario.js';
 import { getFirmantes, getLogos, getVistaPrevia } from '../../api/certificados.api.js';
+import { getUsuarios } from '../../api/usuarios.api.js';
 import { abrirEnPestana } from '../../utils/archivosNavegador.js';
 import './CapacitacionForm.css';
 
@@ -69,6 +70,24 @@ function CapacitacionForm() {
       })
       .catch(() => {});
   }, []);
+
+  // Usuarios con rol docente que se pueden asignar (los desactivados solo si ya estaban asignados)
+  const [usuariosDocentes, setUsuariosDocentes] = useState([]);
+  useEffect(() => {
+    getUsuarios()
+      .then((lista) => setUsuariosDocentes(lista.filter((u) => u.rol === 'docente')))
+      .catch(() => {});
+  }, []);
+  const docentesVisibles = usuariosDocentes.filter((u) => u.activo || form.docentes.includes(u.id));
+  const alternarDocente = (usuarioId) => {
+    setForm((actual) => ({
+      ...actual,
+      docentes: actual.docentes.includes(usuarioId)
+        ? actual.docentes.filter((x) => x !== usuarioId)
+        : [...actual.docentes, usuarioId],
+    }));
+    setAviso('');
+  };
 
   const certificado = configCertificado(form.certificadoConfig, firmantes);
   const cambiarCertificado = (tipo, id, todos) => {
@@ -187,6 +206,35 @@ function CapacitacionForm() {
             <span className="campo__etiqueta">Disertante/s</span>
             <textarea name="disertantes" rows={2} value={form.disertantes} onChange={cambiar} />
           </label>
+
+          <div className="cap-form__ancho">
+            <span className="campo__etiqueta">Docentes con acceso</span>
+            {docentesVisibles.length === 0 ? (
+              <p className="campo__ayuda">
+                No hay usuarios con rol docente. Para que alguien cargue el material y marque la asistencia, creale un
+                usuario docente en <Link to="/admin/usuarios">Usuarios</Link>.
+              </p>
+            ) : (
+              <>
+                <div className="cap-form__opciones">
+                  {docentesVisibles.map((u) => (
+                    <label key={u.id} className="casilla">
+                      <input
+                        type="checkbox"
+                        checked={form.docentes.includes(u.id)}
+                        onChange={() => alternarDocente(u.id)}
+                      />
+                      {u.nombre} <span className="texto-suave">({u.activo ? u.email : 'desactivado'})</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="campo__ayuda">
+                  Pueden cargar el material y marcar la asistencia de esta capacitación. Ven nombre y organización de
+                  cada persona inscripta, sin datos de contacto ni pagos.
+                </p>
+              </>
+            )}
+          </div>
         </fieldset>
 
         <fieldset className="cap-form__seccion">

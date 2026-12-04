@@ -10,6 +10,7 @@ import Mail from './mail.model.js';
 import Firmante from './firmante.model.js';
 import Logo from './logo.model.js';
 import EncuestaRespuesta from './encuestaRespuesta.model.js';
+import CapacitacionDocente from './capacitacionDocente.model.js';
 
 // Una capacitación tiene clases, material e inscripciones. Al borrarla se borran sus clases y su material, pero no se puede
 // borrar si tiene inscripciones (RESTRICT): primero hay que cancelarla o borrar las inscripciones a mano.
@@ -31,6 +32,20 @@ Asistencia.belongsTo(Inscripcion, { foreignKey: 'inscripcionId' });
 Clase.hasMany(Asistencia, { as: 'asistencias', foreignKey: 'claseId', onDelete: 'CASCADE' });
 Asistencia.belongsTo(Clase, { foreignKey: 'claseId' });
 
+// Docentes asignados a cada capacitación (usuarios con rol docente)
+Capacitacion.belongsToMany(Usuario, {
+  through: CapacitacionDocente,
+  as: 'docentes',
+  foreignKey: 'capacitacionId',
+  otherKey: 'usuarioId',
+});
+Usuario.belongsToMany(Capacitacion, {
+  through: CapacitacionDocente,
+  as: 'capacitacionesAsignadas',
+  foreignKey: 'usuarioId',
+  otherKey: 'capacitacionId',
+});
+
 // Respuestas de la encuesta: anónimas, solo saben de qué capacitación son
 Capacitacion.hasMany(EncuestaRespuesta, {
   as: 'respuestasEncuesta',
@@ -49,6 +64,7 @@ export {
   sequelize,
   Asistencia,
   EncuestaRespuesta,
+  CapacitacionDocente,
   Mail,
   Firmante,
   Logo,

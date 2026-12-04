@@ -8,6 +8,7 @@ const publico = (usuario) => ({
   id: usuario.id,
   nombre: usuario.nombre,
   email: usuario.email,
+  rol: usuario.rol,
   debeCambiarPassword: usuario.debeCambiarPassword,
 });
 

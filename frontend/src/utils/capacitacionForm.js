@@ -60,6 +60,7 @@ export const VALORES_INICIALES = {
   estado: 'borrador',
   camposFormulario: { ...CAMPOS_POR_DEFECTO },
   certificadoConfig: null, // null = todavía sin elegir: se completa con los firmantes por defecto
+  docentes: [], // ids de los usuarios docentes asignados
   clases: [],
 };
 
@@ -97,6 +98,7 @@ export const aFormulario = (c) => ({
   estado: c.estado || 'borrador',
   camposFormulario: resolverCampos(c),
   certificadoConfig: c.certificadoConfig ?? null,
+  docentes: (c.docentes || []).map((d) => d.id),
   clases: (c.clases?.length ? c.clases : [{}]).map(claseAFormulario),
 });
 

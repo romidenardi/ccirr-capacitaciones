@@ -82,6 +82,7 @@ export const notificarUsuario = ({ usuario, passwordTemporal, motivo }) =>
       email: usuario.email,
       passwordTemporal,
       motivo,
+      rol: usuario.rol,
       urlIngreso: `${process.env.APP_URL}/login`,
     }),
   });

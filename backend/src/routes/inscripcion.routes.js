@@ -14,7 +14,7 @@ import {
   reenviarMail,
 } from '../controllers/inscripcion.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { requireAuth } from '../middlewares/auth.middleware.js';
+import { requireAuth, requireAuthDocente, accesoCapacitacion } from '../middlewares/auth.middleware.js';
 import { subirComprobante as recibirArchivo } from '../config/multer.js';
 import { cuitValido } from '../utils/cuit.js';
 import { CANALES } from '../models/inscripcion.model.js';
@@ -66,7 +66,8 @@ const asistenciaRules = [
   body('presente').isBoolean().withMessage('Valor no válido.'),
 ];
 
-router.get('/capacitaciones/:capacitacionId/inscripciones', requireAuth, listInscripciones);
+// Docentes: el listado (solo nombre y organización, para la asistencia) y marcar asistencia
+router.get('/capacitaciones/:capacitacionId/inscripciones', requireAuthDocente, accesoCapacitacion, listInscripciones);
 router.get('/capacitaciones/:capacitacionId/inscripciones/excel', requireAuth, exportarInscriptos);
 router.post(
   '/capacitaciones/:capacitacionId/inscripciones',
@@ -75,7 +76,14 @@ router.post(
   validate,
   createInscripcion,
 );
-router.put('/capacitaciones/:capacitacionId/asistencias', requireAuth, asistenciaRules, validate, marcarAsistencia);
+router.put(
+  '/capacitaciones/:capacitacionId/asistencias',
+  requireAuthDocente,
+  accesoCapacitacion,
+  asistenciaRules,
+  validate,
+  marcarAsistencia,
+);
 
 router.get('/inscripciones/:id', requireAuth, getInscripcion);
 router.put('/inscripciones/:id', requireAuth, datosRules(false), validate, updateInscripcion);

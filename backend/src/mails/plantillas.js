@@ -331,11 +331,13 @@ export const mailAccesoEmpresa = ({ empresa, url }) => {
 
 // ---------- Usuarios ----------
 
-export const mailUsuario = ({ nombre, email, passwordTemporal, urlIngreso, motivo }) => {
+export const mailUsuario = ({ nombre, email, passwordTemporal, urlIngreso, motivo, rol = 'administrador' }) => {
   const nuevo = motivo === 'alta';
   const asunto = nuevo ? 'Tu acceso a la plataforma de capacitaciones' : 'Tu nueva contraseña temporal';
   const intro = nuevo
-    ? 'Te dimos acceso a la administración de la plataforma de capacitaciones del CCIRR.'
+    ? rol === 'docente'
+      ? 'Te dimos acceso como docente a la plataforma de capacitaciones del CCIRR: vas a poder cargar el material y marcar la asistencia de las capacitaciones que tengas asignadas.'
+      : 'Te dimos acceso a la administración de la plataforma de capacitaciones del CCIRR.'
     : 'Se restableció tu contraseña de la plataforma de capacitaciones del CCIRR.';
   const html = base({
     titulo: `Hola, ${nombre}`,

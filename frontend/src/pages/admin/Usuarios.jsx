@@ -5,14 +5,19 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { formatearFechaCorta } from '../../utils/formato.js';
 import './Usuarios.css';
 
-// Usuarios de administración: alta con contraseña temporal, restablecer y activar/desactivar
+const ROLES = {
+  administrador: 'Administración',
+  docente: 'Docente',
+};
+
+// Usuarios: alta con contraseña temporal, rol, restablecer y activar/desactivar
 function Usuarios() {
   const { usuario: yo } = useAuth();
   const [usuarios, setUsuarios] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [agregando, setAgregando] = useState(false);
-  const [nuevo, setNuevo] = useState({ nombre: '', email: '', enviarMail: true });
+  const [nuevo, setNuevo] = useState({ nombre: '', email: '', rol: 'administrador', enviarMail: true });
   const [guardando, setGuardando] = useState(false);
   const [credencial, setCredencial] = useState(null); // { nombre, email, passwordTemporal, motivo }
   const [copiado, setCopiado] = useState(false);
@@ -39,7 +44,7 @@ function Usuarios() {
     try {
       const resultado = await createUsuario(nuevo);
       mostrarCredencial(resultado, 'alta');
-      setNuevo({ nombre: '', email: '', enviarMail: true });
+      setNuevo({ nombre: '', email: '', rol: 'administrador', enviarMail: true });
       setAgregando(false);
       await cargar();
     } catch (err) {
@@ -76,6 +81,21 @@ function Usuarios() {
     }
   };
 
+  const cambiarRol = async (u, rol) => {
+    const detalle =
+      rol === 'docente'
+        ? 'Va a ver solo la asistencia y el material de las capacitaciones que le asignes.'
+        : 'Va a tener acceso a toda la plataforma y deja de estar asignado como docente.';
+    if (!window.confirm(`¿Cambiar el rol de ${u.nombre} a ${ROLES[rol]}? ${detalle}`)) return;
+    setError('');
+    try {
+      await updateUsuario(u.id, { rol });
+      await cargar();
+    } catch (err) {
+      setError(mensajeDeError(err));
+    }
+  };
+
   const copiar = async () => {
     const texto = `Plataforma de capacitaciones del CCIRR\n${window.location.origin}/login\nMail: ${credencial.email}\nContraseña temporal: ${credencial.passwordTemporal}\n(al ingresar te va a pedir que elijas una propia)`;
     try {
@@ -96,7 +116,10 @@ function Usuarios() {
           </button>
         )}
       </div>
-      <p className="texto-suave">Personas del equipo que pueden ingresar a la administración de la plataforma.</p>
+      <p className="texto-suave">
+        Personas que pueden ingresar a la plataforma. Administración tiene acceso a todo; un docente ve solo las
+        capacitaciones que le asignes (en sus Datos), y en ellas carga el material y marca la asistencia.
+      </p>
 
       {credencial && (
         <div className="credencial" role="status">
@@ -145,6 +168,16 @@ function Usuarios() {
               required
             />
           </label>
+          <label className="campo">
+            <span className="campo__etiqueta">Rol</span>
+            <select value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value })}>
+              {Object.entries(ROLES).map(([valor, texto]) => (
+                <option key={valor} value={valor}>
+                  {texto}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="casilla usuarios__alta-acciones">
             <input
               type="checkbox"
@@ -177,6 +210,7 @@ function Usuarios() {
             <thead>
               <tr>
                 <th>Nombre</th>
+                <th>Rol</th>
                 <th>Estado</th>
                 <th>Último ingreso</th>
                 <th>Acciones</th>
@@ -191,6 +225,24 @@ function Usuarios() {
                       {u.nombre}
                       {soyYo && ' (vos)'}
                       <span className="tabla__secundario">{u.email}</span>
+                    </td>
+                    <td>
+                      {soyYo ? (
+                        ROLES[u.rol]
+                      ) : (
+                        <select
+                          className="usuarios__rol"
+                          value={u.rol}
+                          onChange={(e) => cambiarRol(u, e.target.value)}
+                          aria-label={`Rol de ${u.nombre}`}
+                        >
+                          {Object.entries(ROLES).map(([valor, texto]) => (
+                            <option key={valor} value={valor}>
+                              {texto}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </td>
                     <td>
                       {!u.activo ? (

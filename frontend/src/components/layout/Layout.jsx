@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { esDocente, useAuth } from '../../context/AuthContext.jsx';
 import './Layout.css';
 
 // Estructura común a todas las pantallas: barra superior institucional, contenido y pie.
@@ -18,11 +18,17 @@ function Layout() {
           <nav className="layout__nav" aria-label="Secciones">
             {usuario ? (
               <>
-                <NavLink to="/admin/capacitaciones">Capacitaciones</NavLink>
-                <NavLink to="/admin/empresas">Empresas</NavLink>
-                <NavLink to="/admin/usuarios">Usuarios</NavLink>
-                <NavLink to="/admin/mails">Mails</NavLink>
-                <NavLink to="/admin/certificados">Certificados</NavLink>
+                <NavLink to="/admin/capacitaciones">
+                  {esDocente(usuario) ? 'Mis capacitaciones' : 'Capacitaciones'}
+                </NavLink>
+                {!esDocente(usuario) && (
+                  <>
+                    <NavLink to="/admin/empresas">Empresas</NavLink>
+                    <NavLink to="/admin/usuarios">Usuarios</NavLink>
+                    <NavLink to="/admin/mails">Mails</NavLink>
+                    <NavLink to="/admin/certificados">Certificados</NavLink>
+                  </>
+                )}
                 <NavLink to="/cuenta/contrasena" title={`Sesión de ${usuario.nombre}`}>
                   Mi contraseña
                 </NavLink>

@@ -1,4 +1,16 @@
-import { Asistencia, Capacitacion, Clase, Material, Inscripcion, sequelize } from '../models/index.js';
+import pkg from 'sequelize';
+const { Op } = pkg;
+import {
+  Asistencia,
+  Capacitacion,
+  CapacitacionDocente,
+  Clase,
+  Material,
+  Inscripcion,
+  Usuario,
+  sequelize,
+} from '../models/index.js';
+import { capacitacionesDe, esDocente } from '../middlewares/auth.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
 import { pick } from '../utils/pick.js';
@@ -36,6 +48,7 @@ const findCapacitacion = async (id, transaction) => {
     include: [
       { model: Clase, as: 'clases' },
       { model: Material, as: 'materiales' },
+      { model: Usuario, as: 'docentes', attributes: ['id', 'nombre', 'email'], through: { attributes: [] } },
     ],
     order: ORDEN_CLASES,
     transaction,
@@ -109,10 +122,44 @@ export const listCapacitaciones = asyncHandler(async (req, res) => {
         ],
       ],
     },
+    // Un docente ve solo las capacitaciones que tiene asignadas
+    ...(esDocente(req.usuario) ? { where: { id: { [Op.in]: await capacitacionesDe(req.usuario) } } } : {}),
     order: [[Capacitacion.sequelize.literal('fechaInicio'), 'DESC']],
   });
+  if (esDocente(req.usuario)) return res.json(capacitaciones.map(resumenDocente));
   res.json(capacitaciones);
 });
+
+// Lo que ve un docente en su listado: sin costos, cupo ni configuración
+const resumenDocente = (c) => {
+  const d = c.toJSON();
+  return {
+    id: d.id,
+    nombre: d.nombre,
+    estado: d.estado,
+    entregaMaterial: d.entregaMaterial,
+    fechaInicio: d.fechaInicio,
+    fechaFin: d.fechaFin,
+    cantidadClases: d.cantidadClases,
+    modalidades: d.modalidades,
+    inscriptos: d.inscriptos,
+  };
+};
+
+// Docentes asignados: solo usuarios con rol docente. Reemplaza la lista completa.
+const guardarDocentes = async (capacitacionId, ids, transaction) => {
+  if (!Array.isArray(ids)) return;
+  const unicos = [...new Set(ids.filter((id) => typeof id === 'string'))];
+  const validos = unicos.length ? await Usuario.count({ where: { id: unicos, rol: 'docente' }, transaction }) : 0;
+  if (validos !== unicos.length) throw httpError('Alguno de los docentes elegidos ya no tiene el rol docente.');
+  await CapacitacionDocente.destroy({ where: { capacitacionId }, transaction });
+  if (unicos.length) {
+    await CapacitacionDocente.bulkCreate(
+      unicos.map((usuarioId) => ({ capacitacionId, usuarioId })),
+      { transaction },
+    );
+  }
+};
 
 export const getCapacitacion = asyncHandler(async (req, res) => {
   res.json(await findCapacitacion(req.params.id));
@@ -124,6 +171,7 @@ export const createCapacitacion = asyncHandler(async (req, res) => {
     data.slug = await uniqueSlug(data.nombre, null, transaction);
     const capacitacion = await Capacitacion.create(data, { transaction });
     await guardarClases(capacitacion.id, req.body.clases, transaction);
+    await guardarDocentes(capacitacion.id, req.body.docentes, transaction);
     return findCapacitacion(capacitacion.id, transaction);
   });
   res.status(201).json(resultado);
@@ -140,6 +188,7 @@ export const updateCapacitacion = asyncHandler(async (req, res) => {
     }
     await capacitacion.update(data, { transaction });
     if (req.body.clases) await guardarClases(capacitacion.id, req.body.clases, transaction);
+    await guardarDocentes(capacitacion.id, req.body.docentes, transaction);
     return findCapacitacion(capacitacion.id, transaction);
   });
   res.json(resultado);

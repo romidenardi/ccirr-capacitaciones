@@ -264,3 +264,12 @@ a {
   font-size: 0.875rem;
   color: var(--texto-suave);
 }
+
+/* Varios links en una misma celda */
+.tabla__acciones {
+  white-space: nowrap;
+}
+
+.tabla__acciones a + a {
+  margin-left: 1rem;
+}

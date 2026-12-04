@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getCapacitaciones } from '../../api/capacitaciones.api.js';
 import { mensajeDeError } from '../../api/axios.js';
+import { esDocente, useAuth } from '../../context/AuthContext.jsx';
 import { formatearFechaCorta, formatearModalidades, formatearEstado } from '../../utils/formato.js';
 
 // "10/12/2026" o, si dura varios días, "10/12/2026 al 17/12/2026"
@@ -10,8 +11,10 @@ const periodo = (c) =>
     ? formatearFechaCorta(c.fechaInicio)
     : `${formatearFechaCorta(c.fechaInicio)} al ${formatearFechaCorta(c.fechaFin)}`;
 
-// Listado de capacitaciones (administración)
+// Listado de capacitaciones. Un docente ve solo las que tiene asignadas, con acceso a asistencia y material.
 function Capacitaciones() {
+  const { usuario } = useAuth();
+  const docente = esDocente(usuario);
   const [capacitaciones, setCapacitaciones] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -27,10 +30,12 @@ function Capacitaciones() {
   return (
     <section>
       <div className="encabezado">
-        <h1>Capacitaciones</h1>
-        <Link to="/admin/capacitaciones/nueva" className="boton">
-          Nueva capacitación
-        </Link>
+        <h1>{docente ? 'Mis capacitaciones' : 'Capacitaciones'}</h1>
+        {!docente && (
+          <Link to="/admin/capacitaciones/nueva" className="boton">
+            Nueva capacitación
+          </Link>
+        )}
       </div>
 
       {location.state?.passwordCambiada && <p className="mensaje-ok">Tu contraseña se cambió correctamente.</p>}
@@ -38,7 +43,11 @@ function Capacitaciones() {
       {error && <p className="mensaje-error">{error}</p>}
 
       {!cargando && !error && capacitaciones.length === 0 && (
-        <p className="texto-suave">Todavía no hay capacitaciones cargadas. Creá la primera con «Nueva capacitación».</p>
+        <p className="texto-suave">
+          {docente
+            ? 'Todavía no tenés capacitaciones asignadas. Cuando el CCIRR te asigne una, la vas a ver acá.'
+            : 'Todavía no hay capacitaciones cargadas. Creá la primera con «Nueva capacitación».'}
+        </p>
       )}
 
       {capacitaciones.length > 0 && (
@@ -52,13 +61,14 @@ function Capacitaciones() {
                 <th>Modalidad</th>
                 <th>Inscriptos</th>
                 <th>Estado</th>
+                {docente && <th>Secciones</th>}
               </tr>
             </thead>
             <tbody>
               {capacitaciones.map((c) => (
                 <tr key={c.id}>
                   <td>
-                    <Link to={`/admin/capacitaciones/${c.id}`}>{c.nombre}</Link>
+                    <Link to={`/admin/capacitaciones/${c.id}${docente ? '/asistencia' : ''}`}>{c.nombre}</Link>
                   </td>
                   <td>{periodo(c)}</td>
                   <td>{c.cantidadClases}</td>
@@ -70,6 +80,12 @@ function Capacitaciones() {
                   <td>
                     <span className={`estado estado--${c.estado}`}>{formatearEstado(c.estado)}</span>
                   </td>
+                  {docente && (
+                    <td className="tabla__acciones">
+                      <Link to={`/admin/capacitaciones/${c.id}/asistencia`}>Asistencia</Link>
+                      <Link to={`/admin/capacitaciones/${c.id}/material`}>Material</Link>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

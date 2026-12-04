@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getInscripciones, marcarAsistencia } from '../../api/inscripciones.api.js';
 import { emitirCertificados } from '../../api/certificados.api.js';
 import { mensajeDeError } from '../../api/axios.js';
+import { esDocente, useAuth } from '../../context/AuthContext.jsx';
 import Pestanas from '../../components/capacitaciones/Pestanas.jsx';
 import { formatearFechaCorta } from '../../utils/formato.js';
 import './GestionInscriptos.css';
@@ -15,6 +16,9 @@ const resumen = (asistidas, total, minimo) => {
 // Grilla de asistencia: personas en filas, clases en columnas. Cada tilde se guarda en el momento.
 function Asistencia() {
   const { id } = useParams();
+  const { usuario } = useAuth();
+  // Un docente ve nombre y organización, sin acceso a la ficha de cada persona ni a los certificados
+  const docente = esDocente(usuario);
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
@@ -158,9 +162,15 @@ function Asistencia() {
               {inscripciones.map((i) => (
                 <tr key={i.id}>
                   <td>
-                    <Link to={`/admin/capacitaciones/${id}/inscriptos/${i.id}`}>
-                      {i.apellido}, {i.nombre}
-                    </Link>
+                    {docente ? (
+                      <span>
+                        {i.apellido}, {i.nombre}
+                      </span>
+                    ) : (
+                      <Link to={`/admin/capacitaciones/${id}/inscriptos/${i.id}`}>
+                        {i.apellido}, {i.nombre}
+                      </Link>
+                    )}
                     <span className="tabla__secundario">{i.organizacion}</span>
                   </td>
                   {clases.map((c, n) => {

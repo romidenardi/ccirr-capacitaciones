@@ -19,6 +19,7 @@ import { generarExcelInscriptos } from '../services/excel.service.js';
 import { notificarInscripcion, notificarPago } from '../services/notificaciones.service.js';
 import { resumenRestricciones } from '../utils/camposFormulario.js';
 import { datosGrupo, gruposDe, integrantesDe, resumenGrupo } from '../services/grupos.service.js';
+import { esDocente } from '../middlewares/auth.middleware.js';
 
 // ---------- Ayudas ----------
 
@@ -139,7 +140,9 @@ const opcional = (valor) =>
 
 export const listInscripciones = asyncHandler(async (req, res) => {
   const contexto = await buscarCapacitacion(req.params.capacitacionId);
-  const inscripciones = await listar(contexto.capacitacion.id, req.query);
+  // Un docente no filtra por pago ni busca por mail o DNI: esos datos no son parte de su vista
+  const inscripciones = await listar(contexto.capacitacion.id, esDocente(req.usuario) ? {} : req.query);
+  if (esDocente(req.usuario)) return res.json(paraDocente(contexto, inscripciones));
   const todas = await Inscripcion.findAll({
     where: { capacitacionId: contexto.capacitacion.id },
     attributes: ['restriccionAlimentaria', 'restriccionOtra'],
@@ -153,6 +156,22 @@ export const listInscripciones = asyncHandler(async (req, res) => {
     },
     inscripciones: await conGrupos(inscripciones, contexto),
   });
+});
+
+// Lo que ve un docente: lo justo para tomar asistencia (sin datos de contacto, pagos ni certificados)
+const paraDocente = ({ capacitacion, clases }, inscripciones) => ({
+  capacitacion: { id: capacitacion.id, nombre: capacitacion.nombre, clases, inscriptos: inscripciones.length },
+  inscripciones: inscripciones.map((i) => {
+    const asistidas = (i.asistencias || []).map((a) => a.claseId);
+    return {
+      id: i.id,
+      nombre: i.nombre,
+      apellido: i.apellido,
+      organizacion: i.organizacion,
+      clasesAsistidas: asistidas,
+      asistencia: resumenAsistencia(asistidas.length, clases.length, capacitacion.asistenciaMinima),
+    };
+  }),
 });
 
 const conGrupos = async (inscripciones, contexto) => {

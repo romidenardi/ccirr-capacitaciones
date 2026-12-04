@@ -44,3 +44,6 @@ export function AuthProvider({ children }) {
 }
 
 export const useAuth = () => useContext(AuthContext);
+
+// Docente: solo ve sus capacitaciones, con la asistencia y el material
+export const esDocente = (usuario) => usuario?.rol === 'docente';

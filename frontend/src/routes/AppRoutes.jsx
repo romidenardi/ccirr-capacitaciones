@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 import Layout from '../components/layout/Layout.jsx';
 import RutaProtegida from './RutaProtegida.jsx';
+import SoloAdministracion from './SoloAdministracion.jsx';
 import Inicio from '../pages/Inicio.jsx';
 import Login from '../pages/Login.jsx';
 import Capacitaciones from '../pages/admin/Capacitaciones.jsx';
@@ -40,22 +41,27 @@ function AppRoutes() {
 
         {/* Administración: piden sesión iniciada */}
         <Route element={<RutaProtegida />}>
+          {/* Para administración y docentes (un docente ve solo sus capacitaciones) */}
           <Route path="/cuenta/contrasena" element={<CambiarPassword />} />
-          <Route path="/admin/usuarios" element={<Usuarios />} />
-          <Route path="/admin/mails" element={<Mails />} />
-          <Route path="/admin/certificados" element={<Certificados />} />
           <Route path="/admin/capacitaciones" element={<Capacitaciones />} />
-          <Route path="/admin/capacitaciones/nueva" element={<CapacitacionForm />} />
-          <Route path="/admin/capacitaciones/:id" element={<CapacitacionForm />} />
-          <Route path="/admin/capacitaciones/:id/inscriptos" element={<Inscriptos />} />
-          <Route path="/admin/capacitaciones/:id/inscriptos/nueva" element={<InscripcionDetalle />} />
-          <Route path="/admin/capacitaciones/:id/inscriptos/:inscripcionId" element={<InscripcionDetalle />} />
           <Route path="/admin/capacitaciones/:id/asistencia" element={<Asistencia />} />
           <Route path="/admin/capacitaciones/:id/material" element={<Material />} />
-          <Route path="/admin/capacitaciones/:id/encuesta" element={<Encuesta />} />
-          <Route path="/admin/empresas" element={<Empresas />} />
-          <Route path="/admin/empresas/nueva" element={<EmpresaForm />} />
-          <Route path="/admin/empresas/:id" element={<EmpresaForm />} />
+
+          {/* Solo administración */}
+          <Route element={<SoloAdministracion />}>
+            <Route path="/admin/usuarios" element={<Usuarios />} />
+            <Route path="/admin/mails" element={<Mails />} />
+            <Route path="/admin/certificados" element={<Certificados />} />
+            <Route path="/admin/capacitaciones/nueva" element={<CapacitacionForm />} />
+            <Route path="/admin/capacitaciones/:id" element={<CapacitacionForm />} />
+            <Route path="/admin/capacitaciones/:id/inscriptos" element={<Inscriptos />} />
+            <Route path="/admin/capacitaciones/:id/inscriptos/nueva" element={<InscripcionDetalle />} />
+            <Route path="/admin/capacitaciones/:id/inscriptos/:inscripcionId" element={<InscripcionDetalle />} />
+            <Route path="/admin/capacitaciones/:id/encuesta" element={<Encuesta />} />
+            <Route path="/admin/empresas" element={<Empresas />} />
+            <Route path="/admin/empresas/nueva" element={<EmpresaForm />} />
+            <Route path="/admin/empresas/:id" element={<EmpresaForm />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<NoEncontrada />} />

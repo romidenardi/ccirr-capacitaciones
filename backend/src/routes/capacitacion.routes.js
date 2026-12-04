@@ -8,7 +8,7 @@ import {
   deleteCapacitacion,
 } from '../controllers/capacitacion.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { requireAuth } from '../middlewares/auth.middleware.js';
+import { requireAuth, requireAuthDocente } from '../middlewares/auth.middleware.js';
 import { ESTADOS_CAPACITACION } from '../models/capacitacion.model.js';
 import { MODALIDADES } from '../models/clase.model.js';
 
@@ -69,6 +69,7 @@ const commonRules = [
     .optional({ values: 'null' })
     .isObject()
     .withMessage('Configuración de formulario no válida.'),
+  body('docentes').optional().isArray({ max: 20 }).withMessage('Lista de docentes no válida.'),
   optionalCost('costoSocios'),
   optionalCost('costoNoSocios'),
   ...clasesRules,
@@ -86,14 +87,13 @@ const updateRules = [
   ...commonRules,
 ];
 
-// Todas las rutas de capacitaciones son de administración: piden sesión iniciada.
-// (El formulario público de inscripción va a tener sus propias rutas, sin login.)
-router.use(requireAuth);
-
-router.get('/', listCapacitaciones);
-router.get('/:id', getCapacitacion);
-router.post('/', createRules, validate, createCapacitacion);
-router.put('/:id', updateRules, validate, updateCapacitacion);
-router.delete('/:id', deleteCapacitacion);
+// Rutas de administración, con sesión iniciada. El listado también lo usan los docentes (ven solo las suyas).
+// Cada ruta pide su sesión (no router.use): por este mismo camino pasan las rutas de inscriptos, asistencia
+// y material, que tienen sus propios permisos.
+router.get('/', requireAuthDocente, listCapacitaciones);
+router.get('/:id', requireAuth, getCapacitacion);
+router.post('/', requireAuth, createRules, validate, createCapacitacion);
+router.put('/:id', requireAuth, updateRules, validate, updateCapacitacion);
+router.delete('/:id', requireAuth, deleteCapacitacion);
 
 export default router;

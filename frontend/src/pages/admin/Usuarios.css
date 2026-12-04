@@ -65,3 +65,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+.usuarios__rol {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--gris);
+  border-radius: var(--radio);
+  background: #fff;
+}

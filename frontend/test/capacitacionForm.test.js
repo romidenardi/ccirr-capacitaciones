@@ -97,3 +97,8 @@ test('alternar agrega o quita respetando el orden de la lista', () => {
   assert.deepEqual(alternar(['c'], 'a', todos), ['a', 'c']);
   assert.deepEqual(alternar(['a', 'c'], 'a', todos), ['c']);
 });
+
+test('aFormulario: docentes asignados como lista de ids', () => {
+  assert.deepEqual(aFormulario({ nombre: 'X', docentes: [{ id: 'a', nombre: 'Pablo' }] }).docentes, ['a']);
+  assert.deepEqual(aFormulario({ nombre: 'X' }).docentes, []);
+});
