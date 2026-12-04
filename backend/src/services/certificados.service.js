@@ -46,25 +46,29 @@ export const emitir = async (inscripcion) => {
   throw new Error('No se pudo generar un código de certificado único.');
 };
 
-// Todo lo que necesita el PDF
-export const datosParaPdf = async (capacitacion, persona) => {
+// Lo que el PDF toma de la capacitación (igual para todas las personas): clases, firmantes y logos
+export const datosDeCapacitacion = async (capacitacion) => {
   const clases = await Clase.findAll({ where: { capacitacionId: capacitacion.id }, order: ordenClases });
   const firmantes = await Firmante.findAll({ order: [['createdAt', 'ASC']] });
   const logos = await Logo.findAll({ order: [['createdAt', 'ASC']] });
   const config = resolverCertificado(capacitacion, firmantes, logos);
-  return {
-    nombre: persona.nombre,
-    apellido: persona.apellido,
-    dni: persona.dni,
-    codigo: persona.codigoCertificado,
-    emitidoAt: persona.certificadoEmitidoAt,
-    capacitacion,
-    clases,
-    firmantes: config.firmantes,
-    logos: config.logos,
-    urlValidacion: `${process.env.APP_URL}/validar/${persona.codigoCertificado}`,
-  };
+  return { capacitacion, clases, firmantes: config.firmantes, logos: config.logos };
 };
+
+// Lo que el PDF toma de cada persona
+export const conPersona = (base, persona) => ({
+  ...base,
+  nombre: persona.nombre,
+  apellido: persona.apellido,
+  dni: persona.dni,
+  codigo: persona.codigoCertificado,
+  emitidoAt: persona.certificadoEmitidoAt,
+  urlValidacion: `${process.env.APP_URL}/validar/${persona.codigoCertificado}`,
+});
+
+// Todo lo que necesita el PDF
+export const datosParaPdf = async (capacitacion, persona) =>
+  conPersona(await datosDeCapacitacion(capacitacion), persona);
 
 export const buscarPorCodigo = (codigo) =>
   Inscripcion.findOne({

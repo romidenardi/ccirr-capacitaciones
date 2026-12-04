@@ -88,7 +88,7 @@ export const getEmpresa = asyncHandler(async (req, res) => {
   const empresa = await findEmpresa(req.params.id);
   const inscripciones = await Inscripcion.findAll({
     where: { empresaId: empresa.id },
-    attributes: ['id', 'nombre', 'apellido', 'cargo', 'email', 'estadoPago', 'createdAt'],
+    attributes: ['id', 'nombre', 'apellido', 'cargo', 'email', 'estadoPago', 'codigoCertificado', 'createdAt'],
     include: [{ model: Capacitacion, attributes: ['id', 'nombre'] }],
     order: [['createdAt', 'DESC']],
   });

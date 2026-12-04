@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getPortalEmpresa, urlCertificadoEmpresa } from '../../api/publico.api.js';
+import { getPortalEmpresa, urlCertificadoEmpresa, urlZipEmpresa } from '../../api/publico.api.js';
 import { mensajeDeError } from '../../api/axios.js';
 import { formatearFechaCorta } from '../../utils/formato.js';
 import './AccesoEmpresas.css';
@@ -37,6 +37,9 @@ function PortalEmpresa() {
         ? formatearFechaCorta(c.desde)
         : `${formatearFechaCorta(c.desde)} al ${formatearFechaCorta(c.hasta)}`;
 
+  const certificadosDe = (c) => c.personas.filter((p) => p.certificado).length;
+  const certificadosTotales = datos.capacitaciones.reduce((total, c) => total + certificadosDe(c), 0);
+
   return (
     <section className="portal">
       <h1>{datos.empresa.nombre}</h1>
@@ -44,6 +47,13 @@ function PortalEmpresa() {
         Capacitaciones del CCIRR con personas de tu equipo. Se muestran las inscripciones en las que cada persona aceptó
         compartir su asistencia y su certificado con la organización.
       </p>
+      {certificadosTotales > 1 && (
+        <p>
+          <a href={urlZipEmpresa(token)} className="boton boton--secundario">
+            Descargar todos los certificados (ZIP)
+          </a>
+        </p>
+      )}
 
       {datos.capacitaciones.length === 0 ? (
         <p>Todavía no hay inscripciones para mostrar.</p>
@@ -54,6 +64,12 @@ function PortalEmpresa() {
             <p className="texto-suave portal__fechas">
               {periodo(c)}
               {c.estado === 'cancelada' && ' · Cancelada'}
+              {certificadosDe(c) > 1 && (
+                <>
+                  {' · '}
+                  <a href={urlZipEmpresa(token, c.id)}>Descargar sus {certificadosDe(c)} certificados (ZIP)</a>
+                </>
+              )}
             </p>
             <div className="tabla-contenedor">
               <table className="tabla">

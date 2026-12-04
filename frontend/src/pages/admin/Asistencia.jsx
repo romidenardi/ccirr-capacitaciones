@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getInscripciones, marcarAsistencia } from '../../api/inscripciones.api.js';
-import { emitirCertificados } from '../../api/certificados.api.js';
+import { emitirCertificados, getZipCapacitacion } from '../../api/certificados.api.js';
+import { descargar } from '../../utils/archivosNavegador.js';
 import { mensajeDeError } from '../../api/axios.js';
 import { esDocente, useAuth } from '../../context/AuthContext.jsx';
 import Pestanas from '../../components/capacitaciones/Pestanas.jsx';
@@ -23,6 +24,7 @@ function Asistencia() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [emitiendo, setEmitiendo] = useState(false);
+  const [bajando, setBajando] = useState(false);
 
   useEffect(() => {
     getInscripciones(id)
@@ -82,6 +84,19 @@ function Asistencia() {
     }
   };
 
+  // Todos los certificados emitidos, en un ZIP (los PDF se arman en el momento: puede tardar unos segundos)
+  const bajarTodos = async () => {
+    setBajando(true);
+    setError('');
+    try {
+      descargar(await getZipCapacitacion(id), `certificados-${datos.capacitacion.nombre}.zip`);
+    } catch (err) {
+      setError(mensajeDeError(err));
+    } finally {
+      setBajando(false);
+    }
+  };
+
   if (!datos) return error ? <p className="mensaje-error">{error}</p> : <p className="texto-suave">Cargando…</p>;
 
   const { capacitacion, inscripciones } = datos;
@@ -105,9 +120,16 @@ function Asistencia() {
               `, ${listos.length} ${listos.length === 1 ? 'persona lista' : 'personas listas'} para emitir`}
             .
           </p>
-          <button type="button" className="boton" onClick={emitir} disabled={listos.length === 0 || emitiendo}>
-            {emitiendo ? 'Emitiendo…' : `Emitir certificados${listos.length ? ` (${listos.length})` : ''}`}
-          </button>
+          <div className="gestion__acciones">
+            {emitidos > 0 && (
+              <button type="button" className="boton boton--secundario" onClick={bajarTodos} disabled={bajando}>
+                {bajando ? 'Preparando el ZIP…' : 'Descargar todos (ZIP)'}
+              </button>
+            )}
+            <button type="button" className="boton" onClick={emitir} disabled={listos.length === 0 || emitiendo}>
+              {emitiendo ? 'Emitiendo…' : `Emitir certificados${listos.length ? ` (${listos.length})` : ''}`}
+            </button>
+          </div>
         </div>
       )}
       {aviso && (

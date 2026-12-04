@@ -14,6 +14,7 @@ import {
   descargarCertificado,
   emitirUno,
   anularCertificado,
+  zipCapacitacion,
 } from '../controllers/certificado.controller.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { subirImagen } from '../config/multer.js';
@@ -34,6 +35,7 @@ router.get('/logos/:id/imagen', requireAuth, imagenLogo);
 
 router.get('/capacitaciones/:capacitacionId/certificados/vista-previa', requireAuth, vistaPrevia);
 router.post('/capacitaciones/:capacitacionId/certificados/emitir', requireAuth, emitirCertificados);
+router.get('/capacitaciones/:capacitacionId/certificados/zip', requireAuth, zipCapacitacion);
 
 router.get('/inscripciones/:id/certificado', requireAuth, descargarCertificado);
 router.post('/inscripciones/:id/certificado', requireAuth, emitirUno);

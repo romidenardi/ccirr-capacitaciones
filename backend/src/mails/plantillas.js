@@ -329,6 +329,42 @@ export const mailAccesoEmpresa = ({ empresa, url }) => {
   return { asunto, html, texto };
 };
 
+// ---------- Recuperar "Mi inscripción" ----------
+
+// inscripciones: [{ capacitacion, desde (fecha de la primera clase o null), cancelada, url }], las más recientes primero
+export const mailLinksInscripcion = ({ nombre, inscripciones }) => {
+  const asunto = 'Tus inscripciones en capacitaciones del CCIRR';
+  const una = inscripciones.length === 1;
+  const detalle = (i) =>
+    [i.desde ? fechaLarga(i.desde) : '', i.cancelada ? 'cancelada' : ''].filter(Boolean).join(' · ');
+  const lista = inscripciones
+    .map(
+      (i) =>
+        `<div style="margin:0 0 14px;padding:12px 14px;background:#F3F6F5;border-radius:6px;"><strong>${escapar(i.capacitacion)}</strong>${detalle(i) ? `<br><span style="color:#5f5f5f;font-size:14px;">${escapar(detalle(i))}</span>` : ''}<br><a href="${escapar(i.url)}" style="color:#008767;font-weight:bold;">Ver mi inscripción</a></div>`,
+    )
+    .join('');
+  const html = base({
+    titulo: `Hola, ${nombre}`,
+    cuerpo:
+      parrafo(
+        una
+          ? 'Pediste el link de tu inscripción. Desde ahí ves los datos de la capacitación, el material y tu certificado.'
+          : 'Pediste los links de tus inscripciones. Desde cada uno ves los datos de la capacitación, el material y tu certificado.',
+      ) +
+      lista +
+      parrafo(
+        '<span style="color:#5f5f5f;font-size:14px;">Si no lo pediste vos, ignorá este mail: los links son personales y nadie más los recibió.</span>',
+      ),
+  });
+  const texto = [
+    `Hola, ${nombre}.`,
+    una ? 'Pediste el link de tu inscripción:' : 'Pediste los links de tus inscripciones:',
+    inscripciones.map((i) => `- ${i.capacitacion}${detalle(i) ? ` (${detalle(i)})` : ''}: ${i.url}`).join('\n'),
+    'Si no lo pediste vos, ignorá este mail.',
+  ].join('\n\n');
+  return { asunto, html, texto };
+};
+
 // ---------- Usuarios ----------
 
 export const mailUsuario = ({ nombre, email, passwordTemporal, urlIngreso, motivo, rol = 'administrador' }) => {

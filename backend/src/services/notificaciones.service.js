@@ -12,6 +12,7 @@ import {
   mailCertificado,
   mailAccesoEmpresa,
   mailEncuesta,
+  mailLinksInscripcion,
 } from '../mails/plantillas.js';
 import { inicioDeClase } from '../mails/formato.js';
 import { datosGrupo } from './grupos.service.js';
@@ -210,6 +211,35 @@ export const notificarEncuesta = async (capacitacion) => {
     await registrar('encuesta', inscripcion, contenido);
   }
   return inscripciones.length;
+};
+
+// ---------- Recuperar "Mi inscripción" ----------
+
+// Manda a un mail los links de todas sus inscripciones (las 20 más recientes). Si no hay ninguna, no manda nada.
+export const notificarLinksInscripcion = async (email) => {
+  const inscripciones = await Inscripcion.findAll({
+    where: { email },
+    include: [
+      {
+        model: Capacitacion,
+        attributes: ['nombre', 'estado'],
+        include: [{ model: Clase, as: 'clases', attributes: ['fecha'] }],
+      },
+    ],
+    order: [['createdAt', 'DESC']],
+    limit: 20,
+  });
+  if (!inscripciones.length) return null;
+  const contenido = mailLinksInscripcion({
+    nombre: inscripciones[0].nombre,
+    inscripciones: inscripciones.map((i) => ({
+      capacitacion: i.Capacitacion.nombre,
+      desde: i.Capacitacion.clases.map((c) => c.fecha).sort()[0] ?? null,
+      cancelada: i.Capacitacion.estado === 'cancelada',
+      url: urlPersonal(i),
+    })),
+  });
+  return encolarMail({ tipo: 'recuperar_inscripcion', destinatario: email, ...contenido });
 };
 
 // ---------- Acceso de empresas ----------

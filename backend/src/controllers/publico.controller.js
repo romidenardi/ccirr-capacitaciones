@@ -6,7 +6,7 @@ import { soloDigitos } from '../utils/cuit.js';
 import { detectarTipo, guardarArchivo, borrarArchivo } from '../utils/archivos.js';
 import { montoAPagar, estadoPagoInicial, generarToken } from '../utils/inscripcion.js';
 import { empresaParaCuit } from '../services/empresas.service.js';
-import { notificarInscripcion } from '../services/notificaciones.service.js';
+import { notificarInscripcion, notificarLinksInscripcion } from '../services/notificaciones.service.js';
 import { resolverCampos, RESTRICCIONES } from '../utils/camposFormulario.js';
 import { MAXIMO_PERSONAS, datosGrupo } from '../services/grupos.service.js';
 import { aRespuesta as materialPublico, enviarArchivo } from './material.controller.js';
@@ -21,6 +21,7 @@ import {
 } from '../services/accesoEmpresas.service.js';
 import { estadoEncuesta, responderEncuesta } from '../services/encuestas.service.js';
 import { encuestaRequerida } from '../utils/encuesta.js';
+import { certificadosDeEmpresa, enviarZip, zipDeCertificados } from '../services/certificadosZip.service.js';
 
 // Lo que ve cualquier persona de una capacitación publicada. El link virtual NO se muestra acá:
 // llega solo a las personas inscriptas (por mail y en su acceso personal).
@@ -489,6 +490,16 @@ export const solicitarAccesoEmpresa = asyncHandler(async (req, res) => {
   res.status(202).json({ ok: true });
 });
 
+// Recuperar los links de "Mi inscripción": la respuesta es siempre la misma, haya o no inscripciones
+// con ese mail (así no se puede averiguar quién está inscripto).
+export const recuperarMiInscripcion = asyncHandler(async (req, res) => {
+  const email = String(req.body.email || '')
+    .trim()
+    .toLowerCase();
+  notificarLinksInscripcion(email).catch((error) => console.error('[mail] Recuperar inscripción:', error.message));
+  res.status(202).json({ ok: true });
+});
+
 const empresaDelToken = async (token) => {
   const empresa = await buscarEmpresaPorToken(token);
   if (!empresa) throw httpError('Este link de acceso no es válido o fue renovado. Pedí uno nuevo.', 404);
@@ -498,6 +509,16 @@ const empresaDelToken = async (token) => {
 export const getPortalEmpresa = asyncHandler(async (req, res) => {
   const empresa = await empresaDelToken(req.params.token);
   res.json({ empresa: { nombre: empresa.nombre }, capacitaciones: await capacitacionesDeEmpresa(empresa) });
+});
+
+// Todos los certificados que la empresa puede ver, en un ZIP (o los de una capacitación, con ?capacitacion=id)
+export const zipCertificadosEmpresa = asyncHandler(async (req, res) => {
+  const empresa = await empresaDelToken(req.params.token);
+  const inscripciones = await certificadosDeEmpresa(empresa.id, {
+    soloCompartidos: true,
+    capacitacionId: req.query.capacitacion || null,
+  });
+  enviarZip(res, await zipDeCertificados(inscripciones, { carpetas: true }), `certificados-${empresa.nombre}`);
 });
 
 export const descargarCertificadoEmpresa = asyncHandler(async (req, res) => {

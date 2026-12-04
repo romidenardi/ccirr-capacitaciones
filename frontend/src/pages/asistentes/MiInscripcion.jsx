@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { getMiInscripcion, urlCertificado, urlMaterial } from '../../api/publico.api.js';
 import EncuestaPersonal from './EncuestaPersonal.jsx';
+import PedirLinks from './PedirLinks.jsx';
 import { mensajeDeError } from '../../api/axios.js';
 import {
   formatearCosto,
@@ -48,7 +49,9 @@ function MiInscripcion() {
           Para ver tu inscripción, el material y tu certificado, entrá desde el botón «Ver mi inscripción» de cualquiera
           de los mails que te enviamos.
         </p>
-        <p className="texto-suave">Si no encontrás el mail, revisá la carpeta de spam o comunicate con el CCIRR.</p>
+        <h2 className="mi__subtitulo">¿No encontrás el mail?</h2>
+        <p>Escribí el mail con el que te inscribiste y te mandamos de nuevo el link de cada inscripción.</p>
+        <PedirLinks />
       </section>
     );
   }
@@ -57,6 +60,9 @@ function MiInscripcion() {
       <section className="mi">
         <h1>Mi inscripción</h1>
         <p className="mensaje-error">{error}</p>
+        <h2 className="mi__subtitulo">Pedí el link de nuevo</h2>
+        <p>Escribí el mail con el que te inscribiste y te mandamos el link de cada inscripción.</p>
+        <PedirLinks />
       </section>
     );
   }

@@ -9,6 +9,7 @@ import {
   deleteEmpresa,
   enviarAccesoEmpresa,
 } from '../controllers/empresa.controller.js';
+import { zipEmpresa } from '../controllers/certificado.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { cuitValido } from '../utils/cuit.js';
@@ -46,5 +47,6 @@ router.post('/', createRules, validate, createEmpresa);
 router.put('/:id', updateRules, validate, updateEmpresa);
 router.delete('/:id', deleteEmpresa);
 router.post('/:id/acceso', enviarAccesoEmpresa);
+router.get('/:id/certificados/zip', zipEmpresa);
 
 export default router;

@@ -1,10 +1,16 @@
-import { Capacitacion, Firmante, Inscripcion, Logo } from '../models/index.js';
+import { Capacitacion, Empresa, Firmante, Inscripcion, Logo } from '../models/index.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
 import { detectarTipo, guardarArchivo, borrarArchivo, rutaDeClave } from '../utils/archivos.js';
 import { generarCertificadoPdf } from '../services/certificadoPdf.service.js';
 import { datosParaPdf, emitir, pendientesDeEmitir } from '../services/certificados.service.js';
 import { notificarCertificado } from '../services/notificaciones.service.js';
+import {
+  certificadosDeCapacitacion,
+  certificadosDeEmpresa,
+  enviarZip,
+  zipDeCertificados,
+} from '../services/certificadosZip.service.js';
 
 // Certificados (administración): firmantes, logos, vista previa, emisión, descarga y anulación
 
@@ -198,4 +204,20 @@ export const anularCertificado = asyncHandler(async (req, res) => {
   const inscripcion = await buscarInscripcion(req.params.id);
   await inscripcion.update({ codigoCertificado: null, certificadoEmitidoAt: null });
   res.status(204).end();
+});
+
+// ---------- Varios certificados en un ZIP ----------
+
+export const zipCapacitacion = asyncHandler(async (req, res) => {
+  const capacitacion = await buscarCapacitacion(req.params.capacitacionId);
+  const zip = await zipDeCertificados(await certificadosDeCapacitacion(capacitacion.id));
+  enviarZip(res, zip, `certificados-${capacitacion.nombre}`);
+});
+
+// Todos los certificados del personal de una empresa (o de una capacitación, con ?capacitacion=id)
+export const zipEmpresa = asyncHandler(async (req, res) => {
+  const empresa = await Empresa.findByPk(req.params.id, { attributes: ['id', 'nombre'] });
+  if (!empresa) throw httpError('Empresa no encontrada.', 404);
+  const inscripciones = await certificadosDeEmpresa(empresa.id, { capacitacionId: req.query.capacitacion || null });
+  enviarZip(res, await zipDeCertificados(inscripciones, { carpetas: true }), `certificados-${empresa.nombre}`);
 });

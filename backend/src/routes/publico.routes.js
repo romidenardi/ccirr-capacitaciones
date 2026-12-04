@@ -9,10 +9,12 @@ import {
   descargarMiMaterial,
   descargarMiCertificado,
   responderMiEncuesta,
+  recuperarMiInscripcion,
   validarCertificado,
   solicitarAccesoEmpresa,
   getPortalEmpresa,
   descargarCertificadoEmpresa,
+  zipCertificadosEmpresa,
 } from '../controllers/publico.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { subirComprobante } from '../config/multer.js';
@@ -39,7 +41,7 @@ const limiteInscripciones = limite(
 );
 const limiteCuit = limite(60, 15, 'Demasiadas búsquedas. Esperá unos minutos.');
 const limiteAcceso = limite(120, 15, 'Demasiados pedidos. Esperá unos minutos.');
-// Pedidos de acceso de empresas: pocos por conexión, para que no se use para mandar mails masivos
+// Pedidos de links por mail (empresas y Mi inscripción): pocos por conexión, para que no se use para mandar mails masivos
 const limitePedidoAcceso = limite(5, 15, 'Ya pediste el acceso varias veces. Esperá unos minutos y revisá tu mail.');
 
 const inscripcionRules = [
@@ -68,6 +70,13 @@ router.post(
   crearInscripcion,
 );
 
+router.post(
+  '/mi-inscripcion/recuperar',
+  limitePedidoAcceso,
+  body('email').trim().isEmail().withMessage('Escribí un mail válido.'),
+  validate,
+  recuperarMiInscripcion,
+);
 router.get('/mi-inscripcion/:token', limiteAcceso, getMiInscripcion);
 router.get('/mi-inscripcion/:token/materiales/:materialId', limiteAcceso, descargarMiMaterial);
 router.get('/mi-inscripcion/:token/certificado', limiteAcceso, descargarMiCertificado);
@@ -82,6 +91,9 @@ router.post(
   solicitarAccesoEmpresa,
 );
 router.get('/empresa/:token', limiteAcceso, getPortalEmpresa);
+// El ZIP arma muchos PDF a la vez: pocas descargas por conexión
+const limiteZip = limite(10, 15, 'Descargaste muchos ZIP seguidos. Esperá unos minutos.');
+router.get('/empresa/:token/certificados/zip', limiteZip, zipCertificadosEmpresa);
 router.get('/empresa/:token/certificados/:inscripcionId', limiteAcceso, descargarCertificadoEmpresa);
 
 export default router;

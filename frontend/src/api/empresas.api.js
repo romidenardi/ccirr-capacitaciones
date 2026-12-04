@@ -8,3 +8,5 @@ export const updateEmpresa = (id, data) => api.put(`/empresas/${id}`, data).then
 export const deleteEmpresa = (id) => api.delete(`/empresas/${id}`);
 export const enviarAccesoEmpresa = (id, renovar = false) =>
   api.post(`/empresas/${id}/acceso`, { renovar }).then((res) => res.data);
+export const getZipEmpresa = (id) =>
+  api.get(`/empresas/${id}/certificados/zip`, { responseType: 'blob' }).then((res) => res.data);

@@ -31,3 +31,5 @@ export const getCertificado = (inscripcionId) =>
 export const emitirCertificado = (inscripcionId) =>
   api.post(`/inscripciones/${inscripcionId}/certificado`).then((res) => res.data);
 export const anularCertificado = (inscripcionId) => api.delete(`/inscripciones/${inscripcionId}/certificado`);
+export const getZipCapacitacion = (capacitacionId) =>
+  api.get(`/capacitaciones/${capacitacionId}/certificados/zip`, { responseType: 'blob' }).then((res) => res.data);

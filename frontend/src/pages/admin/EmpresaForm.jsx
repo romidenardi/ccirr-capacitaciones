@@ -6,8 +6,10 @@ import {
   enviarAccesoEmpresa,
   getEmpresa,
   getRubros,
+  getZipEmpresa,
   updateEmpresa,
 } from '../../api/empresas.api.js';
+import { descargar } from '../../utils/archivosNavegador.js';
 import { mensajeDeError } from '../../api/axios.js';
 import { VALORES_INICIALES_EMPRESA, empresaAFormulario } from '../../utils/empresaForm.js';
 import { formatearFechaCorta } from '../../utils/formato.js';
@@ -88,6 +90,20 @@ function EmpresaForm() {
       setAviso(renovar ? `Link renovado y enviado a ${destino}.` : `Link de acceso enviado a ${destino}.`);
     } catch (err) {
       setError(mensajeDeError(err));
+    }
+  };
+
+  // Certificados de todo su personal, con una carpeta por capacitación
+  const [bajando, setBajando] = useState(false);
+  const bajarCertificados = async () => {
+    setBajando(true);
+    setError('');
+    try {
+      descargar(await getZipEmpresa(id), `certificados-${empresa.nombre}.zip`);
+    } catch (err) {
+      setError(mensajeDeError(err));
+    } finally {
+      setBajando(false);
     }
   };
 
@@ -230,6 +246,13 @@ function EmpresaForm() {
       {!esNueva && (
         <section className="cap-form__seccion cap-form__seccion--lista">
           <h2 className="cap-form__titulo-seccion">Personas inscriptas</h2>
+          {empresa.inscripciones.some((i) => i.codigoCertificado) && (
+            <p>
+              <button type="button" className="boton boton--secundario" onClick={bajarCertificados} disabled={bajando}>
+                {bajando ? 'Preparando el ZIP…' : 'Descargar sus certificados (ZIP)'}
+              </button>
+            </p>
+          )}
           {empresa.inscripciones.length === 0 ? (
             <p className="texto-suave">Todavía no tiene personas inscriptas en capacitaciones.</p>
           ) : (
@@ -241,6 +264,7 @@ function EmpresaForm() {
                     <th>Cargo</th>
                     <th>Capacitación</th>
                     <th>Inscripción</th>
+                    <th>Certificado</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -254,6 +278,7 @@ function EmpresaForm() {
                         <Link to={`/admin/capacitaciones/${i.Capacitacion.id}`}>{i.Capacitacion.nombre}</Link>
                       </td>
                       <td>{formatearFechaCorta(i.createdAt.slice(0, 10))}</td>
+                      <td>{i.codigoCertificado ? 'Emitido' : <span className="texto-suave">—</span>}</td>
                     </tr>
                   ))}
                 </tbody>
