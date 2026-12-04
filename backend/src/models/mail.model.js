@@ -12,6 +12,7 @@ export const TIPOS_MAIL = [
   'material',
   'certificado',
   'empresa',
+  'encuesta',
 ];
 export const ESTADOS_MAIL = ['pendiente', 'enviado', 'error'];
 

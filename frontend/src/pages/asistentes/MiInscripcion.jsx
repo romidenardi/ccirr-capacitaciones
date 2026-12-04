@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { getMiInscripcion, urlCertificado, urlMaterial } from '../../api/publico.api.js';
+import EncuestaPersonal from './EncuestaPersonal.jsx';
 import { mensajeDeError } from '../../api/axios.js';
 import {
   formatearCosto,
@@ -14,6 +15,7 @@ import './MiInscripcion.css';
 // Página personal de cada persona inscripta: /mi-inscripcion/<token> (el link llega en los mails)
 function MiInscripcion() {
   const { token } = useParams();
+  const { hash } = useLocation();
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState('');
 
@@ -23,6 +25,20 @@ function MiInscripcion() {
       .then(setDatos)
       .catch((err) => setError(mensajeDeError(err)));
   }, [token]);
+
+  // El mail de la encuesta trae #encuesta: al cargar, ir directo a esa parte
+  const hayDatos = Boolean(datos);
+  useEffect(() => {
+    if (hayDatos && hash === '#encuesta') document.getElementById('encuesta')?.scrollIntoView();
+  }, [hayDatos, hash]);
+
+  // Al responder la encuesta: queda respondida y, si con eso ya cumple todo, puede llegar el certificado
+  const alResponder = (certificado) =>
+    setDatos((actual) => ({
+      ...actual,
+      encuesta: { ...actual.encuesta, respondida: true, disponible: false, preguntas: null },
+      certificado: certificado || actual.certificado,
+    }));
 
   if (!token) {
     return (
@@ -115,6 +131,15 @@ function MiInscripcion() {
         </div>
       )}
 
+      {datos.encuesta && (
+        <EncuestaPersonal
+          token={token}
+          encuesta={datos.encuesta}
+          habilitada={datos.habilitada}
+          onRespondida={alResponder}
+        />
+      )}
+
       {(capacitacion.entregaCertificado || datos.certificado) && (
         <div className="mi__bloque">
           <h2>Certificado</h2>
@@ -125,6 +150,11 @@ function MiInscripcion() {
               </a>
               <span className="texto-suave">Código de validación: {datos.certificado.codigo}</span>
             </div>
+          ) : datos.encuesta?.requerida && !datos.encuesta.respondida ? (
+            <p className="texto-suave">
+              Para recibir tu certificado tenés que alcanzar la asistencia mínima y responder la encuesta. Cuando esté
+              listo, lo vas a poder descargar acá y te avisamos por mail.
+            </p>
           ) : (
             <p className="texto-suave">
               Cuando termine la capacitación, si alcanzaste la asistencia mínima, vas a poder descargar tu certificado

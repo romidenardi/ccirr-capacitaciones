@@ -54,8 +54,11 @@ function Asistencia() {
 
   // Habilitada (sin costo o pago confirmado) y con la asistencia mínima: puede recibir certificado
   const habilitada = (i) => ['sin_costo', 'confirmado'].includes(i.estadoVisible);
+  // Si la encuesta es obligatoria para el certificado, también hace falta haberla respondido
+  const pideEncuesta = (c) => Boolean(c.encuesta && c.encuestaObligatoria && c.entregaCertificado);
+  const respondio = (i) => !pideEncuesta(datos.capacitacion) || Boolean(i.encuestaRespondidaAt);
   const listos = datos
-    ? datos.inscripciones.filter((i) => habilitada(i) && i.asistencia.cumple && !i.codigoCertificado)
+    ? datos.inscripciones.filter((i) => habilitada(i) && i.asistencia.cumple && respondio(i) && !i.codigoCertificado)
     : [];
   const emitidos = datos ? datos.inscripciones.filter((i) => i.codigoCertificado).length : 0;
 
@@ -66,7 +69,7 @@ function Asistencia() {
     setError('');
     try {
       const r = await emitirCertificados(id);
-      setAviso(`Se emitieron ${r.emitidos} ${r.emitidos === 1 ? 'certificado' : 'certificados'}.`);
+      setAviso(r.emitidos === 1 ? 'Se emitió 1 certificado.' : `Se emitieron ${r.emitidos} certificados.`);
       setDatos(await getInscripciones(id));
     } catch (err) {
       setError(mensajeDeError(err));
@@ -110,10 +113,12 @@ function Asistencia() {
       )}
       {capacitacion.entregaCertificado && (
         <p className="texto-suave">
-          Para el certificado hace falta tener la inscripción habilitada (sin costo o con el pago confirmado) y el{' '}
-          {capacitacion.asistenciaMinima}% de asistencia: al menos{' '}
-          {Math.ceil((clases.length * capacitacion.asistenciaMinima) / 100)} de {clases.length}{' '}
+          Para el certificado hace falta tener la inscripción habilitada (sin costo o con el pago confirmado)
+          {pideEncuesta(capacitacion) ? ', haber respondido la encuesta' : ''} y el {capacitacion.asistenciaMinima}% de
+          asistencia: al menos {Math.ceil((clases.length * capacitacion.asistenciaMinima) / 100)} de {clases.length}{' '}
           {clases.length === 1 ? 'clase' : 'clases'}.
+          {pideEncuesta(capacitacion) &&
+            ' Quien responde la encuesta después de emitidos los certificados recibe el suyo en el momento.'}
         </p>
       )}
       {error && (
@@ -178,6 +183,10 @@ function Asistencia() {
                     <td>
                       {i.codigoCertificado ? (
                         <span className="estado estado--publicada">Emitido</span>
+                      ) : i.asistencia.cumple && habilitada(i) && !respondio(i) ? (
+                        <span className="texto-suave" title="Todavía no respondió la encuesta">
+                          Falta encuesta
+                        </span>
                       ) : i.asistencia.cumple && habilitada(i) ? (
                         <span className="estado estado--atencion">Listo</span>
                       ) : i.asistencia.cumple ? (

@@ -8,6 +8,7 @@ import {
   getMiInscripcion,
   descargarMiMaterial,
   descargarMiCertificado,
+  responderMiEncuesta,
   validarCertificado,
   solicitarAccesoEmpresa,
   getPortalEmpresa,
@@ -70,6 +71,7 @@ router.post(
 router.get('/mi-inscripcion/:token', limiteAcceso, getMiInscripcion);
 router.get('/mi-inscripcion/:token/materiales/:materialId', limiteAcceso, descargarMiMaterial);
 router.get('/mi-inscripcion/:token/certificado', limiteAcceso, descargarMiCertificado);
+router.post('/mi-inscripcion/:token/encuesta', limiteAcceso, responderMiEncuesta);
 router.get('/certificados/:codigo', limiteCuit, param('codigo').isLength({ max: 30 }), validate, validarCertificado);
 
 router.post(

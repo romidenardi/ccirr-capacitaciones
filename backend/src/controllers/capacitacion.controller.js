@@ -17,6 +17,8 @@ const CAMPOS = [
   'entregaMaterial',
   'entregaCertificado',
   'asistenciaMinima',
+  'encuesta',
+  'encuestaObligatoria',
   'cupo',
   'camposFormulario',
   'certificadoConfig',

@@ -129,3 +129,8 @@
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+/* Opción que depende de la anterior (ej. encuesta obligatoria) */
+.cap-form__subopcion {
+  margin-left: 1.75rem;
+}

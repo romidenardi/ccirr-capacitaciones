@@ -19,6 +19,8 @@ import {
   capacitacionesDeEmpresa,
   enviarAcceso,
 } from '../services/accesoEmpresas.service.js';
+import { estadoEncuesta, responderEncuesta } from '../services/encuestas.service.js';
+import { encuestaRequerida } from '../utils/encuesta.js';
 
 // Lo que ve cualquier persona de una capacitación publicada. El link virtual NO se muestra acá:
 // llega solo a las personas inscriptas (por mail y en su acceso personal).
@@ -408,7 +410,30 @@ export const getMiInscripcion = asyncHandler(async (req, res) => {
     certificado: inscripcion.codigoCertificado
       ? { codigo: inscripcion.codigoCertificado, emitidoAt: inscripcion.certificadoEmitidoAt }
       : null,
+    encuesta: encuestaPublica(capacitacion, clases, inscripcion, habilitada),
   });
+});
+
+// Encuesta en "Mi inscripción": las preguntas solo cuando ya la puede responder
+const encuestaPublica = (capacitacion, clases, inscripcion, habilitada) => {
+  if (!capacitacion.encuesta) return null;
+  const estado = estadoEncuesta(capacitacion, clases);
+  const respondida = Boolean(inscripcion.encuestaRespondidaAt);
+  const disponible = estado.disponible && habilitada && !respondida;
+  return {
+    activa: estado.activa,
+    disponible,
+    desde: estado.desde,
+    respondida,
+    requerida: encuestaRequerida(capacitacion),
+    preguntas: disponible ? capacitacion.encuestaPreguntas : null,
+  };
+};
+
+export const responderMiEncuesta = asyncHandler(async (req, res) => {
+  const inscripcion = await buscarPorToken(req.params.token);
+  const { certificado } = await responderEncuesta(inscripcion, req.body.respuestas);
+  res.status(201).json({ respondida: true, certificado });
 });
 
 export const descargarMiCertificado = asyncHandler(async (req, res) => {

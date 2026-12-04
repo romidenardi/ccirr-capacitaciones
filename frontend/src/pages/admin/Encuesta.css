@@ -1,0 +1,224 @@
+/* Encuesta de satisfacción (administración) */
+
+.encuesta__conteo {
+  margin: 0 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.encuesta__conteo strong {
+  color: var(--verde-oscuro);
+  font-size: 1.5rem;
+}
+
+.encuesta__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.encuesta__titulo {
+  font-size: 1.25rem;
+  margin: 2rem 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--verde-claro);
+}
+
+.encuesta__vacia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 1rem 1.25rem;
+  background: var(--fondo-suave);
+  border-radius: var(--radio);
+}
+
+.encuesta__vacia p {
+  margin: 0;
+  flex: 1 1 20rem;
+}
+
+.encuesta__lectura li {
+  margin-bottom: 0.375rem;
+}
+
+/* Editor de preguntas */
+
+.editor {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.editor__pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem 1.125rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.editor__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.editor__numero {
+  color: var(--verde-oscuro);
+  font-weight: 700;
+}
+
+.editor__acciones {
+  display: flex;
+  gap: 1rem;
+}
+
+.editor__acciones .clase__accion:disabled {
+  color: var(--gris-claro);
+  text-decoration: none;
+  cursor: default;
+}
+
+.editor__campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13rem;
+  gap: 1rem;
+}
+
+.editor__opciones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.editor__opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 28rem;
+}
+
+.editor__opcion input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--gris);
+  border-radius: var(--radio);
+}
+
+.editor__opcion input:focus {
+  border-color: var(--verde);
+  outline: 2px solid var(--verde-claro);
+  outline-offset: 0;
+}
+
+.editor__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+/* Resultados */
+
+.resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+}
+
+.resultados__item {
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.resultados__pregunta {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.875rem;
+}
+
+.resultados__promedio {
+  margin: 0 0 0.75rem;
+}
+
+.resultados__numero {
+  color: var(--verde-oscuro);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.resultados__barras {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.barra {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 8.5rem) minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.barra__etiqueta {
+  overflow-wrap: anywhere;
+}
+
+.barra__pista {
+  height: 0.75rem;
+  border-radius: 999px;
+  background: var(--fondo-suave);
+  overflow: hidden;
+}
+
+.barra__relleno {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--verde-claro);
+}
+
+.barra__valor {
+  font-variant-numeric: tabular-nums;
+}
+
+.resultados__textos {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.resultados__textos li {
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+  border-left: 3px solid var(--gris-claro);
+  background: var(--fondo-suave);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .editor__campos {
+    grid-template-columns: 1fr;
+  }
+
+  .barra {
+    grid-template-columns: 5.5rem minmax(0, 1fr) 4.5rem;
+  }
+}

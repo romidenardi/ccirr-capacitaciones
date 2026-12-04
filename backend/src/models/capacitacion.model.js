@@ -26,6 +26,11 @@ const Capacitacion = sequelize.define(
     entregaCertificado: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     // Porcentaje de clases al que hay que asistir para recibir el certificado (1 a 100)
     asistenciaMinima: { type: DataTypes.TINYINT.UNSIGNED, allowNull: false, defaultValue: 75 },
+    // Encuesta de satisfacción: si se pide y si responderla es obligatorio para recibir el certificado.
+    // Preguntas: [{ id, tipo, texto, obligatoria, opciones }] (ver utils/encuesta.js). Se editan en su pestaña.
+    encuesta: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    encuestaObligatoria: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    encuestaPreguntas: { type: DataTypes.JSON, allowNull: true },
     cupo: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
     // Qué campos pide el formulario público y cuáles son obligatorios (ver utils/camposFormulario.js).
     // null = valores por defecto.

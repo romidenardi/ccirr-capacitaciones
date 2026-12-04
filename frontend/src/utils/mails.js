@@ -7,6 +7,10 @@ export const TIPOS_MAIL = {
   recordatorio: 'Recordatorio de clase',
   usuario: 'Acceso de usuario',
   prueba: 'Mail de prueba',
+  material: 'Aviso de material',
+  certificado: 'Certificado',
+  empresa: 'Acceso de empresa',
+  encuesta: 'Encuesta',
 };
 
 export const ESTADOS_MAIL = {

@@ -307,6 +307,28 @@ function CapacitacionForm() {
               </span>
             </label>
           )}
+          <label className="casilla cap-form__ancho">
+            <input type="checkbox" name="encuesta" checked={form.encuesta} onChange={cambiar} />
+            Encuesta de satisfacción
+          </label>
+          {form.encuesta && form.entregaCertificado && (
+            <label className="casilla cap-form__ancho cap-form__subopcion">
+              <input type="checkbox" name="encuestaObligatoria" checked={form.encuestaObligatoria} onChange={cambiar} />
+              Responderla es obligatoria para recibir el certificado
+            </label>
+          )}
+          {form.encuesta && (
+            <p className="campo__ayuda cap-form__ancho">
+              {id ? (
+                <>
+                  Las preguntas se arman en la pestaña <Link to={`/admin/capacitaciones/${id}/encuesta`}>Encuesta</Link>
+                  .
+                </>
+              ) : (
+                'Las preguntas se arman en la pestaña Encuesta, después de guardar la capacitación.'
+              )}
+            </p>
+          )}
         </fieldset>
 
         {form.entregaCertificado && (

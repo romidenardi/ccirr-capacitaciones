@@ -11,6 +11,7 @@ import Asistencia from '../pages/admin/Asistencia.jsx';
 import Usuarios from '../pages/admin/Usuarios.jsx';
 import Mails from '../pages/admin/Mails.jsx';
 import Material from '../pages/admin/Material.jsx';
+import Encuesta from '../pages/admin/Encuesta.jsx';
 import Certificados from '../pages/admin/Certificados.jsx';
 import Validar from '../pages/publico/Validar.jsx';
 import PortalEmpresa from '../pages/empresas/PortalEmpresa.jsx';
@@ -51,6 +52,7 @@ function AppRoutes() {
           <Route path="/admin/capacitaciones/:id/inscriptos/:inscripcionId" element={<InscripcionDetalle />} />
           <Route path="/admin/capacitaciones/:id/asistencia" element={<Asistencia />} />
           <Route path="/admin/capacitaciones/:id/material" element={<Material />} />
+          <Route path="/admin/capacitaciones/:id/encuesta" element={<Encuesta />} />
           <Route path="/admin/empresas" element={<Empresas />} />
           <Route path="/admin/empresas/nueva" element={<EmpresaForm />} />
           <Route path="/admin/empresas/:id" element={<EmpresaForm />} />

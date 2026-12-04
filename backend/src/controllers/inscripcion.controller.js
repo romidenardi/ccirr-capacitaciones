@@ -29,7 +29,17 @@ const ORDEN_CLASES = [
 
 const buscarCapacitacion = async (id) => {
   const capacitacion = await Capacitacion.findByPk(id, {
-    attributes: ['id', 'nombre', 'asistenciaMinima', 'entregaCertificado', 'cupo', 'costoSocios', 'costoNoSocios'],
+    attributes: [
+      'id',
+      'nombre',
+      'asistenciaMinima',
+      'entregaCertificado',
+      'encuesta',
+      'encuestaObligatoria',
+      'cupo',
+      'costoSocios',
+      'costoNoSocios',
+    ],
   });
   if (!capacitacion) throw httpError('Capacitación no encontrada.', 404);
   const clases = await Clase.findAll({

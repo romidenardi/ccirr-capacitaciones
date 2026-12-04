@@ -11,9 +11,11 @@ import {
   mailMaterial,
   mailCertificado,
   mailAccesoEmpresa,
+  mailEncuesta,
 } from '../mails/plantillas.js';
 import { inicioDeClase } from '../mails/formato.js';
 import { datosGrupo } from './grupos.service.js';
+import { encuestaRequerida } from '../utils/encuesta.js';
 
 // Qué mail se manda y cuándo. Las plantillas están en src/mails/plantillas.js.
 
@@ -183,6 +185,31 @@ export const notificarCertificado = async (inscripcion, capacitacion) =>
     inscripcion,
     mailCertificado({ inscripcion, capacitacion, urlPersonal: urlPersonal(inscripcion) }),
   );
+
+// ---------- Encuesta ----------
+
+// Invita a responder la encuesta a cada inscripción habilitada que todavía no respondió.
+// Devuelve a cuántas personas se les envió.
+export const notificarEncuesta = async (capacitacion) => {
+  const inscripciones = await Inscripcion.findAll({
+    where: {
+      capacitacionId: capacitacion.id,
+      estadoPago: ['no_corresponde', 'confirmado'],
+      encuestaRespondidaAt: null,
+    },
+  });
+  for (const inscripcion of inscripciones) {
+    const contenido = mailEncuesta({
+      inscripcion,
+      capacitacion,
+      cantidad: capacitacion.encuestaPreguntas.length,
+      requerida: encuestaRequerida(capacitacion),
+      urlEncuesta: `${urlPersonal(inscripcion)}#encuesta`,
+    });
+    await registrar('encuesta', inscripcion, contenido);
+  }
+  return inscripciones.length;
+};
 
 // ---------- Acceso de empresas ----------
 

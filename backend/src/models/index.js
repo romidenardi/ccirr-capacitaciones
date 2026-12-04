@@ -9,6 +9,7 @@ import Asistencia from './asistencia.model.js';
 import Mail from './mail.model.js';
 import Firmante from './firmante.model.js';
 import Logo from './logo.model.js';
+import EncuestaRespuesta from './encuestaRespuesta.model.js';
 
 // Una capacitación tiene clases, material e inscripciones. Al borrarla se borran sus clases y su material, pero no se puede
 // borrar si tiene inscripciones (RESTRICT): primero hay que cancelarla o borrar las inscripciones a mano.
@@ -30,10 +31,31 @@ Asistencia.belongsTo(Inscripcion, { foreignKey: 'inscripcionId' });
 Clase.hasMany(Asistencia, { as: 'asistencias', foreignKey: 'claseId', onDelete: 'CASCADE' });
 Asistencia.belongsTo(Clase, { foreignKey: 'claseId' });
 
+// Respuestas de la encuesta: anónimas, solo saben de qué capacitación son
+Capacitacion.hasMany(EncuestaRespuesta, {
+  as: 'respuestasEncuesta',
+  foreignKey: 'capacitacionId',
+  onDelete: 'CASCADE',
+});
+EncuestaRespuesta.belongsTo(Capacitacion, { foreignKey: 'capacitacionId' });
+
 // Mails: si se borra la inscripción se borra su registro; si se borra la clase, el recordatorio queda sin clase
 Inscripcion.hasMany(Mail, { as: 'mails', foreignKey: 'inscripcionId', onDelete: 'CASCADE' });
 Mail.belongsTo(Inscripcion, { foreignKey: 'inscripcionId' });
 Clase.hasMany(Mail, { as: 'mails', foreignKey: 'claseId', onDelete: 'SET NULL' });
 Mail.belongsTo(Clase, { foreignKey: 'claseId' });
 
-export { sequelize, Asistencia, Mail, Firmante, Logo, Capacitacion, Clase, Material, Empresa, Inscripcion, Usuario };
+export {
+  sequelize,
+  Asistencia,
+  EncuestaRespuesta,
+  Mail,
+  Firmante,
+  Logo,
+  Capacitacion,
+  Clase,
+  Material,
+  Empresa,
+  Inscripcion,
+  Usuario,
+};

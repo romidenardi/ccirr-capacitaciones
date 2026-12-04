@@ -40,6 +40,8 @@ const Inscripcion = sequelize.define(
     // Código que se imprime en el certificado para validarlo
     codigoCertificado: { type: DataTypes.STRING(20), allowNull: true, unique: true },
     certificadoEmitidoAt: { type: DataTypes.DATE, allowNull: true },
+    // Cuándo respondió la encuesta (las respuestas se guardan aparte, sin datos de la persona)
+    encuestaRespondidaAt: { type: DataTypes.DATE, allowNull: true },
     // Cuándo aceptó el uso de sus datos personales
     consentimientoAt: { type: DataTypes.DATE, allowNull: true },
     // Aceptó que su organización vea su asistencia y su certificado (texto de consentimiento actual)

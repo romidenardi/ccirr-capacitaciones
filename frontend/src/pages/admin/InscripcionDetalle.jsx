@@ -368,6 +368,23 @@ function InscripcionDetalle() {
             <Link to={`/admin/capacitaciones/${capacitacionId}/asistencia`}>Ir a la grilla de asistencia</Link>
           </div>
 
+          {inscripcion.capacitacion.encuesta && (
+            <div className="ficha__panel">
+              <h2>Encuesta</h2>
+              <p className="ficha__fila">
+                {inscripcion.encuestaRespondidaAt
+                  ? `Respondió el ${formatearFechaCorta(inscripcion.encuestaRespondidaAt.slice(0, 10))}.`
+                  : 'Todavía no respondió.'}
+                {inscripcion.capacitacion.encuestaObligatoria &&
+                  inscripcion.capacitacion.entregaCertificado &&
+                  ' Es obligatoria para el certificado.'}
+              </p>
+              <span className="texto-suave">
+                Las respuestas son anónimas: se ven todas juntas en la pestaña Encuesta.
+              </span>
+            </div>
+          )}
+
           {inscripcion.capacitacion.entregaCertificado && (
             <div className="ficha__panel">
               <h2>Certificado</h2>

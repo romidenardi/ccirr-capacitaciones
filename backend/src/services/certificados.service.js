@@ -4,9 +4,10 @@ import { Asistencia, Capacitacion, Clase, Firmante, Inscripcion, Logo } from '..
 import { generarCodigo, resolverCertificado } from '../utils/certificado.js';
 import { resumenAsistencia } from '../utils/inscripcion.js';
 import { estaHabilitada } from './notificaciones.service.js';
+import { encuestaRequerida } from '../utils/encuesta.js';
 
-// Quién recibe certificado: capacitación con certificado, inscripción habilitada (sin costo o pago confirmado)
-// y asistencia mínima alcanzada.
+// Quién recibe certificado: capacitación con certificado, inscripción habilitada (sin costo o pago confirmado),
+// asistencia mínima alcanzada y, si la encuesta es obligatoria, la encuesta respondida.
 
 const ordenClases = [
   ['fecha', 'ASC'],
@@ -18,7 +19,8 @@ export const cumpleCondiciones = (inscripcion, capacitacion, totalClases) => {
   return (
     Boolean(capacitacion.entregaCertificado) &&
     estaHabilitada(inscripcion) &&
-    resumenAsistencia(asistidas, totalClases, capacitacion.asistenciaMinima).cumple
+    resumenAsistencia(asistidas, totalClases, capacitacion.asistenciaMinima).cumple &&
+    (!encuestaRequerida(capacitacion) || Boolean(inscripcion.encuestaRespondidaAt))
   );
 };
 

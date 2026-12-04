@@ -9,6 +9,7 @@ import inscripcionRoutes from './routes/inscripcion.routes.js';
 import usuarioRoutes from './routes/usuario.routes.js';
 import mailRoutes from './routes/mail.routes.js';
 import materialRoutes from './routes/material.routes.js';
+import encuestaRoutes from './routes/encuesta.routes.js';
 import certificadoRoutes from './routes/certificado.routes.js';
 import { errorMiddleware } from './middlewares/error.middleware.js';
 import { sequelize } from './models/index.js';
@@ -50,6 +51,7 @@ app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/mails', mailRoutes);
 app.use('/api', inscripcionRoutes);
 app.use('/api', materialRoutes);
+app.use('/api', encuestaRoutes);
 app.use('/api', certificadoRoutes);
 
 app.use((req, res) => res.status(404).json({ message: 'Ruta no encontrada.' }));

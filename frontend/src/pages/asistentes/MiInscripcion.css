@@ -82,3 +82,124 @@
   align-items: center;
   gap: 0.75rem 1.25rem;
 }
+
+/* Encuesta de satisfacción */
+.encuesta-personal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.encuesta-personal > p {
+  margin: 0;
+}
+
+.encuesta-personal__pregunta {
+  align-self: stretch;
+  margin: 0;
+  padding: 0 0 1.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--borde);
+  min-width: 0;
+}
+
+.encuesta-personal__pregunta legend {
+  padding: 0;
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+}
+
+.encuesta-personal__pregunta--falta legend,
+.encuesta-personal__falta {
+  color: #9b2f24;
+}
+
+.encuesta-personal__falta {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.encuesta-personal__escala {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.encuesta-personal__puntajes {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.encuesta-personal__puntaje {
+  position: relative;
+}
+
+.encuesta-personal__puntaje input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.encuesta-personal__puntaje span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--gris);
+  border-radius: var(--radio);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--verde-oscuro);
+  background: #fff;
+}
+
+.encuesta-personal__puntaje:hover span {
+  border-color: var(--verde);
+}
+
+.encuesta-personal__puntaje input:checked + span {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+}
+
+.encuesta-personal__puntaje input:focus-visible + span {
+  outline: 2px solid var(--verde-claro);
+  outline-offset: 2px;
+}
+
+.encuesta-personal__extremos {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+
+.encuesta-personal__opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.encuesta-personal__opciones--fila {
+  flex-direction: row;
+  gap: 1.5rem;
+}
+
+.encuesta-personal__texto {
+  width: 100%;
+  font: inherit;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--gris);
+  border-radius: var(--radio);
+  resize: vertical;
+}
+
+.encuesta-personal__texto:focus {
+  border-color: var(--verde);
+  outline: 2px solid var(--verde-claro);
+  outline-offset: 0;
+}

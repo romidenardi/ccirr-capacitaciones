@@ -359,3 +359,29 @@ export const mailPrueba = ({ nombre }) => {
   });
   return { asunto, html, texto: `Hola, ${nombre}.\n\nSi estás leyendo esto, la plataforma ya puede enviar mails.` };
 };
+
+// ---------- Encuesta ----------
+
+export const mailEncuesta = ({ inscripcion, capacitacion, cantidad, requerida, urlEncuesta }) => {
+  const asunto = `Encuesta: ${capacitacion.nombre}`;
+  const preguntas = `${cantidad} ${cantidad === 1 ? 'pregunta' : 'preguntas'}`;
+  const aviso = requerida ? 'Responderla es necesario para recibir tu certificado.' : '';
+  const html = base({
+    titulo: `${inscripcion.nombre}, contanos qué te pareció`,
+    cuerpo:
+      parrafo(
+        `Gracias por participar de <strong>${escapar(capacitacion.nombre)}</strong>. Queremos saber tu opinión para seguir mejorando: son ${preguntas} y las respuestas son anónimas.`,
+      ) +
+      (aviso ? parrafo(`<strong>${aviso}</strong>`) : '') +
+      boton('Responder la encuesta', urlEncuesta),
+  });
+  const texto = [
+    `${inscripcion.nombre}, contanos qué te pareció.`,
+    `Gracias por participar de ${capacitacion.nombre}. Queremos saber tu opinión para seguir mejorando: son ${preguntas} y las respuestas son anónimas.`,
+    aviso,
+    `Para responder: ${urlEncuesta}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  return { asunto, html, texto };
+};

@@ -39,6 +39,7 @@ export const generarExcelInscriptos = async ({ capacitacion, clases, inscripcion
     ...clases.map((c, i) => ({ header: `Clase ${i + 1} (${fechaCorta(c.fecha)})`, key: `clase${i}`, width: 14 })),
     { header: 'Asistencias', key: 'asistencias', width: 12 },
   ];
+  if (capacitacion.encuesta) columnas.push({ header: 'Encuesta', key: 'encuesta', width: 12 });
   if (capacitacion.entregaCertificado) columnas.push({ header: 'Certificado', key: 'certificado', width: 12 });
   hoja.columns = columnas;
 
@@ -61,6 +62,7 @@ export const generarExcelInscriptos = async ({ capacitacion, clases, inscripcion
       grupo: i.grupo ? (i.grupo.soyResponsable ? `Grupo de ${i.grupo.cantidad}` : i.grupo.responsable) : '',
       fecha: new Date(i.createdAt),
       asistencias: `${i.asistencia.asistidas}/${i.asistencia.totalClases}`,
+      encuesta: i.encuestaRespondidaAt ? 'Respondida' : 'Pendiente',
       certificado: i.asistencia.cumple ? 'Sí' : 'No',
     };
     clases.forEach((c, n) => {
@@ -69,13 +71,39 @@ export const generarExcelInscriptos = async ({ capacitacion, clases, inscripcion
     hoja.addRow(fila);
   }
 
-  // Encabezado en verde institucional
+  pintarEncabezado(hoja, columnas.length);
+  return libro;
+};
+
+// Encabezado en verde institucional, con filtros
+const pintarEncabezado = (hoja, cantidadColumnas) => {
   const encabezado = hoja.getRow(1);
   encabezado.font = { bold: true, color: { argb: 'FFFFFFFF' } };
   encabezado.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00523F' } };
   encabezado.alignment = { vertical: 'middle', wrapText: true };
   encabezado.height = 30;
-  hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columnas.length } };
+  hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cantidadColumnas } };
+};
 
+const VALOR_RESPUESTA = { si: 'Sí', no: 'No' };
+
+// Respuestas de la encuesta: una fila por respuesta (anónima), una columna por pregunta
+export const generarExcelEncuesta = async ({ preguntas, respuestas }) => {
+  const libro = new ExcelJS.Workbook();
+  libro.creator = 'CCIRR Capacitaciones';
+  const hoja = libro.addWorksheet('Respuestas', { views: [{ state: 'frozen', ySplit: 1 }] });
+  const columnas = preguntas.map((p, n) => ({
+    header: `${n + 1}. ${p.texto}`,
+    key: p.id,
+    width: p.tipo === 'texto' ? 50 : 22,
+    style: p.tipo === 'texto' ? { alignment: { wrapText: true, vertical: 'top' } } : { alignment: { vertical: 'top' } },
+  }));
+  hoja.columns = columnas;
+  for (const r of respuestas) {
+    const fila = {};
+    for (const p of preguntas) fila[p.id] = VALOR_RESPUESTA[r[p.id]] ?? r[p.id] ?? '';
+    hoja.addRow(fila);
+  }
+  if (columnas.length) pintarEncabezado(hoja, columnas.length);
   return libro;
 };
