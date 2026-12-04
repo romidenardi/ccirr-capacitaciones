@@ -44,11 +44,14 @@ const Inscripcion = sequelize.define(
     consentimientoAt: { type: DataTypes.DATE, allowNull: true },
     // Aceptó que su organización vea su asistencia y su certificado (texto de consentimiento actual)
     comparteConOrganizacion: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    // Inscripciones cargadas juntas en un mismo formulario: el id de la inscripción de quien lo completó.
+    // null = inscripción individual. La de quien completó el formulario tiene grupoId === id.
+    grupoId: { type: DataTypes.UUID, allowNull: true },
   },
   {
     tableName: 'inscripciones',
     // Una persona se inscribe una sola vez por capacitación
-    indexes: [{ unique: true, fields: ['capacitacion_id', 'email'] }],
+    indexes: [{ unique: true, fields: ['capacitacion_id', 'email'] }, { fields: ['grupo_id'] }],
   },
 );
 

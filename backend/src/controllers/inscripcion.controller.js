@@ -18,6 +18,7 @@ import { empresaParaCuit } from '../services/empresas.service.js';
 import { generarExcelInscriptos } from '../services/excel.service.js';
 import { notificarInscripcion, notificarPago } from '../services/notificaciones.service.js';
 import { resumenRestricciones } from '../utils/camposFormulario.js';
+import { datosGrupo, gruposDe, integrantesDe, resumenGrupo } from '../services/grupos.service.js';
 
 // ---------- Ayudas ----------
 
@@ -51,7 +52,7 @@ const buscarInscripcion = async (id) => {
 };
 
 // Lo que se envía a la pantalla: sin el token de acceso ni la ruta interna del archivo
-const aRespuesta = (inscripcion, { clases, capacitacion }) => {
+const aRespuesta = (inscripcion, { clases, capacitacion }, grupo = null) => {
   const datos = inscripcion.toJSON();
   const asistidas = (datos.asistencias || []).map((a) => a.claseId);
   const { tokenAcceso, comprobantePagoUrl, asistencias, Empresa: empresa, ...resto } = datos;
@@ -62,7 +63,33 @@ const aRespuesta = (inscripcion, { clases, capacitacion }) => {
     estadoVisible: estadoPagoVisible(datos),
     clasesAsistidas: asistidas,
     asistencia: resumenAsistencia(asistidas.length, clases.length, capacitacion.asistenciaMinima),
+    grupo,
   };
+};
+
+// Respuesta de una inscripción con su grupo (si es parte de uno), incluida la lista de integrantes
+const conGrupo = async (inscripcion, contexto) => {
+  const grupo = await datosGrupo(inscripcion);
+  if (grupo) {
+    const integrantes = await integrantesDe(inscripcion.grupoId, { attributes: ['id', 'nombre', 'apellido', 'email'] });
+    grupo.integrantes = integrantes.map((i) => i.toJSON());
+  }
+  return aRespuesta(inscripcion, contexto, grupo);
+};
+
+// Inscripciones con costo a las que se aplica una acción de pago: todo el grupo o solo esta
+const alcancePago = async (inscripcion) => {
+  if (!inscripcion.grupoId) return [inscripcion];
+  const integrantes = await integrantesDe(inscripcion.grupoId);
+  return integrantes.filter((i) => i.monto);
+};
+
+// Borra un comprobante solo si ya ninguna inscripción lo usa (en un grupo es compartido)
+const borrarComprobanteSiNoSeUsa = async (clave) => {
+  if (!clave) return;
+  if ((await Inscripcion.count({ where: { comprobantePagoUrl: clave } })) === 0) {
+    await borrarArchivo(clave).catch(() => {});
+  }
 };
 
 // Filtro por estado de pago "visible" → condición para la base
@@ -114,9 +141,16 @@ export const listInscripciones = asyncHandler(async (req, res) => {
       inscriptos: todas.length,
       restricciones: resumenRestricciones(todas),
     },
-    inscripciones: inscripciones.map((i) => aRespuesta(i, contexto)),
+    inscripciones: await conGrupos(inscripciones, contexto),
   });
 });
+
+const conGrupos = async (inscripciones, contexto) => {
+  const grupos = await gruposDe(inscripciones);
+  return inscripciones.map((i) =>
+    aRespuesta(i, contexto, i.grupoId ? resumenGrupo(i, grupos.get(i.grupoId) || []) : null),
+  );
+};
 
 export const getInscripcion = asyncHandler(async (req, res) => {
   const inscripcion = await buscarInscripcion(req.params.id);
@@ -126,7 +160,7 @@ export const getInscripcion = asyncHandler(async (req, res) => {
     attributes: ['id', 'tipo', 'asunto', 'estado', 'error', 'createdAt', 'enviadoAt'],
     order: [['createdAt', 'DESC']],
   });
-  res.json({ ...aRespuesta(inscripcion, contexto), capacitacion: contexto.capacitacion, mails });
+  res.json({ ...(await conGrupo(inscripcion, contexto)), capacitacion: contexto.capacitacion, mails });
 });
 
 // ---------- Alta manual (desde administración) ----------
@@ -235,14 +269,14 @@ export const updateInscripcion = asyncHandler(async (req, res) => {
 
   await inscripcion.update(data);
   const contexto = await buscarCapacitacion(inscripcion.capacitacionId);
-  res.json(aRespuesta(await buscarInscripcion(inscripcion.id), contexto));
+  res.json(await conGrupo(await buscarInscripcion(inscripcion.id), contexto));
 });
 
 export const deleteInscripcion = asyncHandler(async (req, res) => {
   const inscripcion = await buscarInscripcion(req.params.id);
   const archivo = inscripcion.comprobantePagoUrl;
   await inscripcion.destroy();
-  await borrarArchivo(archivo).catch(() => {});
+  await borrarComprobanteSiNoSeUsa(archivo);
   res.status(204).end();
 });
 
@@ -252,20 +286,23 @@ export const cambiarPago = asyncHandler(async (req, res) => {
   const inscripcion = await buscarInscripcion(req.params.id);
   if (!inscripcion.monto) throw httpError('Esta inscripción no tiene costo.');
 
+  // En un grupo, el pago es uno solo: la acción se aplica a todas las inscripciones con costo del grupo
   const { accion, motivo } = req.body;
-  if (accion === 'confirmar') await inscripcion.update({ estadoPago: 'confirmado', motivoRechazo: null });
-  if (accion === 'rechazar') {
-    await inscripcion.update({ estadoPago: 'rechazado', motivoRechazo: opcional(motivo) || null });
-  }
-  if (accion === 'pendiente') await inscripcion.update({ estadoPago: 'pendiente', motivoRechazo: null });
+  const cambios = {
+    confirmar: { estadoPago: 'confirmado', motivoRechazo: null },
+    rechazar: { estadoPago: 'rechazado', motivoRechazo: opcional(motivo) || null },
+    pendiente: { estadoPago: 'pendiente', motivoRechazo: null },
+  }[accion];
+  const alcance = await alcancePago(inscripcion);
+  for (const i of alcance) await i.update(cambios);
 
-  // Avisa por mail la confirmación o el rechazo (salvo que se pida no avisar)
+  // Avisa por mail la confirmación (a cada persona) o el rechazo (a quien gestiona el pago)
   if (accion !== 'pendiente' && req.body.notificar !== false) {
-    notificarPago(inscripcion.id).catch((error) => console.error('[mail] Pago:', error.message));
+    for (const i of alcance) notificarPago(i.id).catch((error) => console.error('[mail] Pago:', error.message));
   }
 
   const contexto = await buscarCapacitacion(inscripcion.capacitacionId);
-  res.json(aRespuesta(await buscarInscripcion(inscripcion.id), contexto));
+  res.json(await conGrupo(await buscarInscripcion(inscripcion.id), contexto));
 });
 
 // Comprobante recibido por otra vía (mail, WhatsApp): se adjunta desde administración
@@ -275,15 +312,19 @@ export const subirComprobante = asyncHandler(async (req, res) => {
   const tipo = detectarTipo(req.file.buffer);
   if (!tipo) throw httpError('El comprobante tiene que ser un PDF o una imagen (JPG, PNG o WEBP).');
 
-  const anterior = inscripcion.comprobantePagoUrl;
+  // En un grupo, el comprobante es compartido: se adjunta a todas las inscripciones con costo
+  const alcance = inscripcion.monto ? await alcancePago(inscripcion) : [inscripcion];
+  const anteriores = new Set(alcance.map((i) => i.comprobantePagoUrl).filter(Boolean));
   const clave = await guardarArchivo(req.file.buffer, 'comprobantes', tipo.ext);
-  const cambios = { comprobantePagoUrl: clave };
-  if (inscripcion.estadoPago === 'rechazado') Object.assign(cambios, { estadoPago: 'pendiente', motivoRechazo: null });
-  await inscripcion.update(cambios);
-  await borrarArchivo(anterior).catch(() => {});
+  for (const i of alcance) {
+    const cambios = { comprobantePagoUrl: clave };
+    if (i.estadoPago === 'rechazado') Object.assign(cambios, { estadoPago: 'pendiente', motivoRechazo: null });
+    await i.update(cambios);
+  }
+  for (const anterior of anteriores) await borrarComprobanteSiNoSeUsa(anterior);
 
   const contexto = await buscarCapacitacion(inscripcion.capacitacionId);
-  res.json(aRespuesta(await buscarInscripcion(inscripcion.id), contexto));
+  res.json(await conGrupo(await buscarInscripcion(inscripcion.id), contexto));
 });
 
 export const verComprobante = asyncHandler(async (req, res) => {
@@ -301,7 +342,10 @@ export const verComprobante = asyncHandler(async (req, res) => {
 export const reenviarMail = asyncHandler(async (req, res) => {
   const inscripcion = await buscarInscripcion(req.params.id);
   const tipo = req.body.tipo === 'pago' ? 'pago' : 'inscripcion';
-  const mail = tipo === 'pago' ? await notificarPago(inscripcion.id) : await notificarInscripcion(inscripcion.id);
+  const mail =
+    tipo === 'pago'
+      ? await notificarPago(inscripcion.id, { aCualquierIntegrante: true })
+      : await notificarInscripcion(inscripcion.id);
   if (!mail) throw httpError('No hay un mail de pago para reenviar: el pago no está confirmado ni rechazado.');
   res.status(202).json({ ok: true });
 });
@@ -341,7 +385,7 @@ export const marcarAsistencia = asyncHandler(async (req, res) => {
 
 export const exportarInscriptos = asyncHandler(async (req, res) => {
   const contexto = await buscarCapacitacion(req.params.capacitacionId);
-  const inscripciones = (await listar(contexto.capacitacion.id)).map((i) => aRespuesta(i, contexto));
+  const inscripciones = await conGrupos(await listar(contexto.capacitacion.id), contexto);
   const libro = await generarExcelInscriptos({ ...contexto, inscripciones });
 
   const nombre = `inscriptos-${contexto.capacitacion.nombre}`

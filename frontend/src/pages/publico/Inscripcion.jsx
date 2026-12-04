@@ -4,25 +4,28 @@ import { getCapacitacionPublica, buscarEmpresaPorCuit, enviarInscripcion } from 
 import { mensajeDeError } from '../../api/axios.js';
 import { cuitValido, soloDigitos } from '../../utils/cuit.js';
 import {
-  VALORES_INSCRIPCION,
   CANALES,
   MAXIMO_COMPROBANTE,
+  MAXIMO_PERSONAS,
   TIPOS_COMPROBANTE,
   armarEnvio,
   esSocioEfectivo,
   montoAPagar,
+  personaVacia,
+  valoresIniciales,
 } from '../../utils/inscripcionForm.js';
 import { formatearCosto, formatearFecha, formatearHora, formatearModalidad } from '../../utils/formato.js';
 import { RESTRICCIONES, etiqueta } from '../../utils/camposFormulario.js';
 import './Inscripcion.css';
 
 // Formulario público de inscripción: /inscripcion/<slug-de-la-capacitacion>
+// Quien lo completa puede sumar más personas de su misma organización ("Agregar persona").
 function Inscripcion() {
   const { slug } = useParams();
 
   const [capacitacion, setCapacitacion] = useState(null);
   const [errorCarga, setErrorCarga] = useState('');
-  const [form, setForm] = useState(VALORES_INSCRIPCION);
+  const [form, setForm] = useState(valoresIniciales);
   const [empresa, setEmpresa] = useState(null); // resultado de buscar el CUIT
   const [buscandoCuit, setBuscandoCuit] = useState(false);
   const [comprobante, setComprobante] = useState(null);
@@ -51,11 +54,22 @@ function Inscripcion() {
     return () => clearTimeout(espera);
   }, [form.cuit, cuitCompleto]);
 
+  // Campos que van una sola vez (organización, cierre)
   const cambiar = (event) => {
     const { name, type, value, checked } = event.target;
     setForm((actual) => ({ ...actual, [name]: type === 'checkbox' ? checked : value }));
     if (name === 'cuit') setEmpresa(null);
   };
+
+  // Campos de cada persona
+  const cambiarPersona = (indice, campo, valor) =>
+    setForm((actual) => ({
+      ...actual,
+      personas: actual.personas.map((p, i) => (i === indice ? { ...p, [campo]: valor } : p)),
+    }));
+  const agregarPersona = () => setForm((actual) => ({ ...actual, personas: [...actual.personas, personaVacia()] }));
+  const quitarPersona = (indice) =>
+    setForm((actual) => ({ ...actual, personas: actual.personas.filter((_, i) => i !== indice) }));
 
   const elegirArchivo = (event) => {
     const archivo = event.target.files[0] || null;
@@ -101,6 +115,8 @@ function Inscripcion() {
 
   const campos = capacitacion.campos;
   const ver = (campo) => campos[campo] !== 'no_pedir';
+  const cantidad = form.personas.length;
+  const grupal = cantidad > 1;
   // Organización que no se pide, u opcional y sin CUIT: no es socio (y el precio es el mismo para todos)
   const sinOrganizacion =
     campos.organizacion === 'no_pedir' || (campos.organizacion === 'opcional' && form.cuit.trim() === '');
@@ -123,115 +139,108 @@ function Inscripcion() {
           <p className="mensaje-aviso">El cupo de esta capacitación está completo.</p>
         ) : (
           <form onSubmit={enviar} noValidate>
-            <fieldset className="inscripcion__grupo">
-              <legend>Tus datos</legend>
-              <Campo etiqueta="Nombre">
-                <input name="nombre" value={form.nombre} onChange={cambiar} autoComplete="given-name" required />
-              </Campo>
-              <Campo etiqueta="Apellido">
-                <input name="apellido" value={form.apellido} onChange={cambiar} autoComplete="family-name" required />
-              </Campo>
-              <Campo etiqueta="Mail">
-                <input type="email" name="email" value={form.email} onChange={cambiar} autoComplete="email" required />
-              </Campo>
-              {ver('telefono') && (
-                <Campo etiqueta={etiqueta('Teléfono', campos.telefono)}>
-                  <input type="tel" name="telefono" value={form.telefono} onChange={cambiar} autoComplete="tel" />
-                </Campo>
-              )}
-              {ver('dni') && (
-                <Campo etiqueta={etiqueta('DNI', campos.dni)}>
-                  <input
-                    name="dni"
-                    value={form.dni}
-                    onChange={cambiar}
-                    inputMode="numeric"
-                    placeholder="Solo números"
-                  />
-                </Campo>
-              )}
-              {ver('fechaNacimiento') && (
-                <Campo etiqueta={etiqueta('Fecha de nacimiento', campos.fechaNacimiento)}>
-                  <input type="date" name="fechaNacimiento" value={form.fechaNacimiento} onChange={cambiar} />
-                </Campo>
-              )}
-            </fieldset>
+            <DatosPersona
+              titulo="Tus datos"
+              persona={form.personas[0]}
+              campos={campos}
+              onCambio={(campo, valor) => cambiarPersona(0, campo, valor)}
+            />
 
-            {(ver('organizacion') || ver('cargo')) && (
+            {ver('organizacion') && (
               <fieldset className="inscripcion__grupo">
                 <legend>Tu organización</legend>
-                {ver('organizacion') && (
-                  <>
-                    <Campo
-                      etiqueta={etiqueta('CUIT de la organización', campos.organizacion)}
-                      ayuda="Si te inscribís a título personal, poné tu CUIT o CUIL."
-                      ancho
-                    >
-                      <input
-                        name="cuit"
-                        value={form.cuit}
-                        onChange={cambiar}
-                        inputMode="numeric"
-                        placeholder="30-12345678-9"
-                      />
-                    </Campo>
+                <Campo
+                  etiqueta={etiqueta('CUIT de la organización', campos.organizacion)}
+                  ayuda="Si te inscribís a título personal, poné tu CUIT o CUIL."
+                  ancho
+                >
+                  <input
+                    name="cuit"
+                    value={form.cuit}
+                    onChange={cambiar}
+                    inputMode="numeric"
+                    placeholder="30-12345678-9"
+                  />
+                </Campo>
 
-                    {form.cuit && soloDigitos(form.cuit).length >= 11 && !cuitCompleto && (
-                      <p className="mensaje-error inscripcion__ancho">El CUIT no es válido. Revisá los números.</p>
-                    )}
-                    {buscandoCuit && <p className="texto-suave inscripcion__ancho">Buscando…</p>}
+                {form.cuit && soloDigitos(form.cuit).length >= 11 && !cuitCompleto && (
+                  <p className="mensaje-error inscripcion__ancho">El CUIT no es válido. Revisá los números.</p>
+                )}
+                {buscandoCuit && <p className="texto-suave inscripcion__ancho">Buscando…</p>}
 
-                    {empresa?.encontrada && (
-                      <p className="inscripcion__organizacion inscripcion__ancho">
-                        <strong>{empresa.nombre}</strong>
-                        {empresa.esSocia && <span className="estado estado--publicada">Socia del CCIRR</span>}
-                      </p>
-                    )}
-
-                    {empresa && !empresa.encontrada && (
-                      <>
-                        <Campo etiqueta="Nombre de la organización" ancho>
-                          <input name="organizacion" value={form.organizacion} onChange={cambiar} />
-                        </Campo>
-                        <div className="campo inscripcion__ancho" role="radiogroup" aria-labelledby="pregunta-socio">
-                          <span className="campo__etiqueta" id="pregunta-socio">
-                            ¿Es socia del CCIRR?
-                          </span>
-                          <div className="inscripcion__opciones">
-                            <label className="casilla">
-                              <input
-                                type="radio"
-                                name="esSocio"
-                                value="si"
-                                checked={form.esSocio === 'si'}
-                                onChange={cambiar}
-                              />
-                              Sí
-                            </label>
-                            <label className="casilla">
-                              <input
-                                type="radio"
-                                name="esSocio"
-                                value="no"
-                                checked={form.esSocio === 'no'}
-                                onChange={cambiar}
-                              />
-                              No
-                            </label>
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </>
+                {empresa?.encontrada && (
+                  <p className="inscripcion__organizacion inscripcion__ancho">
+                    <strong>{empresa.nombre}</strong>
+                    {empresa.esSocia && <span className="estado estado--publicada">Socia del CCIRR</span>}
+                  </p>
                 )}
 
-                {ver('cargo') && (
-                  <Campo etiqueta={etiqueta('Tu cargo', campos.cargo)} ancho>
-                    <input name="cargo" value={form.cargo} onChange={cambiar} autoComplete="organization-title" />
-                  </Campo>
+                {empresa && !empresa.encontrada && (
+                  <>
+                    <Campo etiqueta="Nombre de la organización" ancho>
+                      <input name="organizacion" value={form.organizacion} onChange={cambiar} />
+                    </Campo>
+                    <div className="campo inscripcion__ancho" role="radiogroup" aria-labelledby="pregunta-socio">
+                      <span className="campo__etiqueta" id="pregunta-socio">
+                        ¿Es socia del CCIRR?
+                      </span>
+                      <div className="inscripcion__opciones">
+                        <label className="casilla">
+                          <input
+                            type="radio"
+                            name="esSocio"
+                            value="si"
+                            checked={form.esSocio === 'si'}
+                            onChange={cambiar}
+                          />
+                          Sí
+                        </label>
+                        <label className="casilla">
+                          <input
+                            type="radio"
+                            name="esSocio"
+                            value="no"
+                            checked={form.esSocio === 'no'}
+                            onChange={cambiar}
+                          />
+                          No
+                        </label>
+                      </div>
+                    </div>
+                  </>
                 )}
               </fieldset>
             )}
+
+            {form.personas.slice(1).map((persona, i) => (
+              <DatosPersona
+                key={persona._clave}
+                titulo={`Persona ${i + 2}`}
+                persona={persona}
+                campos={campos}
+                onCambio={(campo, valor) => cambiarPersona(i + 1, campo, valor)}
+                onQuitar={() => quitarPersona(i + 1)}
+              />
+            ))}
+
+            <div className="inscripcion__agregar">
+              {cantidad < MAXIMO_PERSONAS ? (
+                <>
+                  <button type="button" className="boton boton--secundario" onClick={agregarPersona}>
+                    Agregar persona
+                  </button>
+                  <span className="campo__ayuda">
+                    {ver('organizacion')
+                      ? 'Para inscribir a más personas de tu misma organización.'
+                      : 'Para inscribir a más personas en el mismo formulario.'}
+                  </span>
+                </>
+              ) : (
+                <p className="campo__ayuda">
+                  Llegaste al máximo de {MAXIMO_PERSONAS} personas por formulario. Para inscribir a más, completá otro.
+                </p>
+              )}
+            </div>
 
             {bloqueadaPorSocio ? (
               <p className="mensaje-aviso">
@@ -244,8 +253,17 @@ function Inscripcion() {
                   <fieldset className="inscripcion__grupo">
                     <legend>Pago</legend>
                     <p className="inscripcion__monto inscripcion__ancho">
-                      Te corresponde pagar <strong>{formatearCosto(monto)}</strong>
-                      {socio ? ' (precio para socios).' : '.'}
+                      {grupal ? (
+                        <>
+                          {formatearCosto(monto)} por persona{socio ? ' (precio para socios)' : ''}. Total por{' '}
+                          {cantidad} personas: <strong>{formatearCosto(monto * cantidad)}</strong>.
+                        </>
+                      ) : (
+                        <>
+                          Te corresponde pagar <strong>{formatearCosto(monto)}</strong>
+                          {socio ? ' (precio para socios).' : '.'}
+                        </>
+                      )}
                     </p>
                     {capacitacion.instruccionesPago && (
                       <pre className="inscripcion__instrucciones inscripcion__ancho">
@@ -254,11 +272,15 @@ function Inscripcion() {
                     )}
                     <Campo
                       etiqueta={capacitacion.pagoObligatorio ? 'Comprobante de pago' : 'Comprobante de pago (opcional)'}
-                      ayuda={
+                      ayuda={[
+                        'PDF o imagen, hasta 5 MB.',
+                        grupal ? 'Un solo comprobante por el total del grupo.' : '',
                         capacitacion.pagoObligatorio
-                          ? 'PDF o imagen, hasta 5 MB.'
-                          : 'PDF o imagen, hasta 5 MB. Si todavía no pagaste, podés inscribirte igual y enviarlo después.'
-                      }
+                          ? ''
+                          : 'Si todavía no pagaste, podés inscribirte igual y enviarlo después.',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
                       ancho
                     >
                       <input type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={elegirArchivo} />
@@ -282,41 +304,6 @@ function Inscripcion() {
                     </Campo>
                   )}
 
-                  {ver('restriccionAlimentaria') && (
-                    <div className="campo inscripcion__ancho" role="radiogroup" aria-labelledby="pregunta-restriccion">
-                      <span className="campo__etiqueta" id="pregunta-restriccion">
-                        {etiqueta(
-                          '¿Tenés alguna restricción alimentaria que debamos considerar?',
-                          campos.restriccionAlimentaria,
-                        )}
-                      </span>
-                      <div className="inscripcion__opciones inscripcion__opciones--varias">
-                        {RESTRICCIONES.map((r) => (
-                          <label key={r.valor} className="casilla">
-                            <input
-                              type="radio"
-                              name="restriccionAlimentaria"
-                              value={r.valor}
-                              checked={form.restriccionAlimentaria === r.valor}
-                              onChange={cambiar}
-                            />
-                            {r.texto}
-                          </label>
-                        ))}
-                      </div>
-                      {form.restriccionAlimentaria === 'otra' && (
-                        <input
-                          name="restriccionOtra"
-                          value={form.restriccionOtra}
-                          onChange={cambiar}
-                          maxLength={200}
-                          placeholder="¿Cuál?"
-                          aria-label="Cuál es tu restricción alimentaria"
-                        />
-                      )}
-                    </div>
-                  )}
-
                   {/* Campo trampa: invisible para las personas. Si llega completo, es un robot. */}
                   <div className="inscripcion__trampa" aria-hidden="true">
                     <label>
@@ -338,6 +325,8 @@ function Inscripcion() {
                       gestionar esta inscripción, enviarme información sobre la capacitación y emitir el certificado, y
                       que comparta con la organización que indiqué mi asistencia y mi certificado. Puedo pedir que se
                       corrijan o eliminen comunicándome con el Centro.
+                      {grupal &&
+                        ' Declaro que las demás personas que inscribo están informadas y aceptan estas mismas condiciones.'}
                     </span>
                   </label>
                 </fieldset>
@@ -353,7 +342,7 @@ function Inscripcion() {
                   className="boton inscripcion__enviar"
                   disabled={enviando || !form.consentimiento || faltaComprobante || organizacionPendiente}
                 >
-                  {enviando ? 'Enviando…' : 'Inscribirme'}
+                  {enviando ? 'Enviando…' : grupal ? `Inscribir a ${cantidad} personas` : 'Inscribirme'}
                 </button>
                 {organizacionPendiente && <p className="campo__ayuda">Completá el CUIT para continuar.</p>}
                 {!organizacionPendiente && faltaComprobante && (
@@ -365,6 +354,113 @@ function Inscripcion() {
         )}
       </section>
     </div>
+  );
+}
+
+// Datos de una persona: los mismos campos para quien completa el formulario y para las personas agregadas
+function DatosPersona({ titulo, persona, campos, onCambio, onQuitar }) {
+  const ver = (campo) => campos[campo] !== 'no_pedir';
+  const cambiar = (event) => onCambio(event.target.name, event.target.value);
+  const propia = !onQuitar;
+
+  return (
+    <fieldset className={`inscripcion__grupo${propia ? '' : ' inscripcion__grupo--persona'}`}>
+      <legend>
+        {titulo}
+        {onQuitar && (
+          <button type="button" className="inscripcion__quitar" onClick={onQuitar}>
+            Quitar
+          </button>
+        )}
+      </legend>
+      <Campo etiqueta="Nombre">
+        <input name="nombre" value={persona.nombre} onChange={cambiar} autoComplete={propia ? 'given-name' : 'off'} />
+      </Campo>
+      <Campo etiqueta="Apellido">
+        <input
+          name="apellido"
+          value={persona.apellido}
+          onChange={cambiar}
+          autoComplete={propia ? 'family-name' : 'off'}
+        />
+      </Campo>
+      <Campo etiqueta="Mail" ayuda={propia ? undefined : 'Cada persona necesita su propio mail.'}>
+        <input
+          type="email"
+          name="email"
+          value={persona.email}
+          onChange={cambiar}
+          autoComplete={propia ? 'email' : 'off'}
+        />
+      </Campo>
+      {ver('telefono') && (
+        <Campo etiqueta={etiqueta('Teléfono', campos.telefono)}>
+          <input
+            type="tel"
+            name="telefono"
+            value={persona.telefono}
+            onChange={cambiar}
+            autoComplete={propia ? 'tel' : 'off'}
+          />
+        </Campo>
+      )}
+      {ver('dni') && (
+        <Campo etiqueta={etiqueta('DNI', campos.dni)}>
+          <input name="dni" value={persona.dni} onChange={cambiar} inputMode="numeric" placeholder="Solo números" />
+        </Campo>
+      )}
+      {ver('fechaNacimiento') && (
+        <Campo etiqueta={etiqueta('Fecha de nacimiento', campos.fechaNacimiento)}>
+          <input type="date" name="fechaNacimiento" value={persona.fechaNacimiento} onChange={cambiar} />
+        </Campo>
+      )}
+      {ver('cargo') && (
+        <Campo etiqueta={etiqueta(propia ? 'Tu cargo' : 'Cargo', campos.cargo)} ancho>
+          <input
+            name="cargo"
+            value={persona.cargo}
+            onChange={cambiar}
+            autoComplete={propia ? 'organization-title' : 'off'}
+          />
+        </Campo>
+      )}
+      {ver('restriccionAlimentaria') && (
+        <div className="campo inscripcion__ancho" role="radiogroup" aria-labelledby={`restriccion-${persona._clave}`}>
+          <span className="campo__etiqueta" id={`restriccion-${persona._clave}`}>
+            {etiqueta(
+              propia
+                ? '¿Tenés alguna restricción alimentaria que debamos considerar?'
+                : '¿Tiene alguna restricción alimentaria que debamos considerar?',
+              campos.restriccionAlimentaria,
+            )}
+          </span>
+          <div className="inscripcion__opciones inscripcion__opciones--varias">
+            {RESTRICCIONES.map((r) => (
+              <label key={r.valor} className="casilla">
+                <input
+                  type="radio"
+                  name={`restriccion-${persona._clave}`}
+                  value={r.valor}
+                  checked={persona.restriccionAlimentaria === r.valor}
+                  onChange={() => onCambio('restriccionAlimentaria', r.valor)}
+                />
+                {r.texto}
+              </label>
+            ))}
+          </div>
+          {persona.restriccionAlimentaria === 'otra' && (
+            <input
+              name="restriccionOtra"
+              value={persona.restriccionOtra}
+              onChange={cambiar}
+              maxLength={200}
+              placeholder="¿Cuál?"
+              aria-label="Cuál es la restricción alimentaria"
+            />
+          )}
+        </div>
+      )}
+    </fieldset>
   );
 }
 
@@ -447,27 +543,50 @@ function Resumen({ capacitacion }) {
 }
 
 function Confirmacion({ resultado }) {
-  const { capacitacion, monto, estadoPago, comprobanteRecibido } = resultado;
+  const { capacitacion, monto, total, estadoPago, comprobanteRecibido, personas } = resultado;
+  const grupal = personas.length > 1;
+  const importe = formatearCosto(grupal ? total : monto);
   let pago = null;
   if (estadoPago === 'pendiente' && comprobanteRecibido) {
-    pago = `Recibimos tu comprobante por ${formatearCosto(monto)}. Te avisamos cuando confirmemos el pago.`;
+    pago = `Recibimos tu comprobante por ${importe}. Te avisamos cuando confirmemos el pago.`;
   } else if (estadoPago === 'pendiente') {
-    pago = `Tu pago de ${formatearCosto(monto)} está pendiente. Para completar la inscripción, enviá el comprobante.`;
+    pago = `Tu pago de ${importe} está pendiente. Para completar la inscripción, enviá el comprobante.`;
   }
 
   return (
     <section className="inscripcion inscripcion--mensaje">
       <h1>¡Listo, {resultado.nombre}!</h1>
-      <p className="mensaje-ok">
-        Quedaste inscripto/a en <strong>{capacitacion.nombre}</strong>.
-      </p>
+      {grupal ? (
+        <>
+          <p className="mensaje-ok">
+            Inscribiste a {personas.length} personas en <strong>{capacitacion.nombre}</strong>.
+          </p>
+          <ul className="inscripcion__inscriptas">
+            {personas.map((p) => (
+              <li key={p.email}>
+                {p.nombre} {p.apellido} <span className="texto-suave">· {p.email}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="mensaje-ok">
+          Quedaste inscripto/a en <strong>{capacitacion.nombre}</strong>.
+        </p>
+      )}
       {pago && <p>{pago}</p>}
       {pago && estadoPago === 'pendiente' && !comprobanteRecibido && capacitacion.instruccionesPago && (
         <pre className="inscripcion__instrucciones">{capacitacion.instruccionesPago}</pre>
       )}
       <p className="texto-suave">
-        Te enviamos un mail a <strong>{resultado.email}</strong> con los detalles. Si no lo ves, revisá la carpeta de
-        spam.
+        {grupal ? (
+          'Cada persona recibe un mail con los detalles y su acceso personal. Si no lo ven, que revisen la carpeta de spam.'
+        ) : (
+          <>
+            Te enviamos un mail a <strong>{resultado.email}</strong> con los detalles. Si no lo ves, revisá la carpeta
+            de spam.
+          </>
+        )}
       </p>
     </section>
   );

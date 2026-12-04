@@ -66,6 +66,15 @@ const tieneVirtual = (clases) => clases.some((c) => usaLink(c.modalidad));
 const botonPersonal = (url) => (url ? boton('Ver mi inscripción', url) : '');
 const textoPersonal = (url) => (url ? `Tu inscripción, el material y el certificado: ${url}` : '');
 
+// ---------- Grupos ----------
+// grupo: { cantidad, soyResponsable, responsable: 'Nombre Apellido', total, nombres: ['Ana Ríos', …] } o null
+
+// Monto que ve cada persona: quien completó el formulario, el total del grupo; el resto, el suyo
+const montoVisible = (inscripcion, grupo) => (grupo?.soyResponsable ? grupo.total : inscripcion.monto);
+// Integrante del grupo que no completó el formulario: el pago lo gestiona otra persona
+const pagaOtro = (grupo) => Boolean(grupo) && !grupo.soyResponsable;
+const personas = (n) => `${n} ${n === 1 ? 'persona' : 'personas'}`;
+
 // ---------- Inscripción ----------
 
 // Aviso de recordatorio: solo si queda alguna clase que empiece en más de 24 horas
@@ -78,25 +87,51 @@ const avisoRecordatorio = (clases, ahora) => {
     : 'Antes del evento te vamos a mandar un recordatorio.';
 };
 
-export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada, urlPersonal, ahora = new Date() }) => {
+export const mailInscripcion = ({
+  inscripcion,
+  capacitacion,
+  clases,
+  habilitada,
+  urlPersonal,
+  grupo = null,
+  ahora = new Date(),
+}) => {
   const asunto = `Inscripción: ${capacitacion.nombre}`;
   const pagoPendiente = inscripcion.estadoPago === 'pendiente';
   const conComprobante = Boolean(inscripcion.comprobantePagoUrl);
 
+  const monto = montoVisible(inscripcion, grupo);
+  const porGrupo = grupo?.soyResponsable ? ` (${personas(grupo.cantidad)})` : '';
+
   let pagoHtml = '';
   let pagoTexto = '';
-  if (pagoPendiente && conComprobante) {
+  if (pagaOtro(grupo)) {
+    // El pago lo gestiona quien completó el formulario: acá no van montos ni datos para pagar
+  } else if (pagoPendiente && conComprobante) {
     pagoHtml = parrafo(
-      `Recibimos tu comprobante de pago por <strong>${pesos(inscripcion.monto)}</strong>. Te vamos a avisar cuando lo confirmemos.`,
+      `Recibimos tu comprobante de pago por <strong>${pesos(monto)}</strong>${porGrupo}. Te vamos a avisar cuando lo confirmemos.`,
     );
-    pagoTexto = `Recibimos tu comprobante de pago por ${pesos(inscripcion.monto)}. Te vamos a avisar cuando lo confirmemos.`;
+    pagoTexto = `Recibimos tu comprobante de pago por ${pesos(monto)}${porGrupo}. Te vamos a avisar cuando lo confirmemos.`;
   } else if (pagoPendiente) {
     pagoHtml =
       parrafo(
-        `Tu pago de <strong>${pesos(inscripcion.monto)}</strong> está pendiente. Para completar la inscripción, respondé este mail con el comprobante.`,
+        `Tu pago de <strong>${pesos(monto)}</strong>${porGrupo} está pendiente. Para completar la inscripción, respondé este mail con el comprobante.`,
       ) +
       (capacitacion.instruccionesPago ? recuadro(escapar(capacitacion.instruccionesPago).replace(/\n/g, '<br>')) : '');
-    pagoTexto = `Tu pago de ${pesos(inscripcion.monto)} está pendiente. Para completar la inscripción, respondé este mail con el comprobante.${capacitacion.instruccionesPago ? `\n\n${capacitacion.instruccionesPago}` : ''}`;
+    pagoTexto = `Tu pago de ${pesos(monto)}${porGrupo} está pendiente. Para completar la inscripción, respondé este mail con el comprobante.${capacitacion.instruccionesPago ? `\n\n${capacitacion.instruccionesPago}` : ''}`;
+  }
+
+  // Quién y cómo se inscribió
+  let intro = `Te inscribiste en ${capacitacion.nombre}.`;
+  let introHtml = `Te inscribiste en <strong>${escapar(capacitacion.nombre)}</strong>.`;
+  if (grupo?.soyResponsable) {
+    const lista = grupo.nombres.join(', ');
+    intro = `Inscribiste a ${personas(grupo.cantidad)} en ${capacitacion.nombre}: ${lista}. Cada persona recibe su propio mail de confirmación.`;
+    introHtml = `Inscribiste a ${personas(grupo.cantidad)} en <strong>${escapar(capacitacion.nombre)}</strong>: ${escapar(lista)}. Cada persona recibe su propio mail de confirmación.`;
+  } else if (grupo) {
+    const pago = pagoPendiente ? ' El pago lo gestiona esa persona.' : '';
+    intro = `${grupo.responsable} te inscribió en ${capacitacion.nombre}.${pago}`;
+    introHtml = `${escapar(grupo.responsable)} te inscribió en <strong>${escapar(capacitacion.nombre)}</strong>.${pago}`;
   }
 
   const recordatorio = avisoRecordatorio(clases, ahora);
@@ -108,7 +143,7 @@ export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada,
   const html = base({
     titulo: `¡Hola, ${inscripcion.nombre}! Tu inscripción está registrada`,
     cuerpo:
-      parrafo(`Te inscribiste en <strong>${escapar(capacitacion.nombre)}</strong>.`) +
+      parrafo(introHtml) +
       clasesHtml(clases, { conLink: habilitada }) +
       pagoHtml +
       (avisoLink ? parrafo(avisoLink) : '') +
@@ -117,7 +152,7 @@ export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada,
   });
   const texto = [
     `¡Hola, ${inscripcion.nombre}! Tu inscripción está registrada.`,
-    `Te inscribiste en ${capacitacion.nombre}.`,
+    intro,
     clasesTexto(clases, { conLink: habilitada }),
     pagoTexto,
     avisoLink,
@@ -131,22 +166,25 @@ export const mailInscripcion = ({ inscripcion, capacitacion, clases, habilitada,
 
 // ---------- Pago ----------
 
-export const mailPagoConfirmado = ({ inscripcion, capacitacion, clases, urlPersonal }) => {
+export const mailPagoConfirmado = ({ inscripcion, capacitacion, clases, urlPersonal, grupo = null }) => {
   const asunto = `Pago confirmado: ${capacitacion.nombre}`;
   const conLink = tieneVirtual(clases);
+  const recibido = pagaOtro(grupo)
+    ? `Se confirmó el pago de tu inscripción a ${capacitacion.nombre}. Tu inscripción está completa.`
+    : `Recibimos tu pago de ${pesos(montoVisible(inscripcion, grupo))}${grupo ? ` (${personas(grupo.cantidad)})` : ''} para ${capacitacion.nombre}. ${grupo ? 'Las inscripciones están completas.' : 'Tu inscripción está completa.'}`;
   const html = base({
-    titulo: `Confirmamos tu pago, ${inscripcion.nombre}`,
+    titulo: pagaOtro(grupo)
+      ? `${inscripcion.nombre}, tu inscripción está completa`
+      : `Confirmamos tu pago, ${inscripcion.nombre}`,
     cuerpo:
-      parrafo(
-        `Recibimos tu pago de <strong>${pesos(inscripcion.monto)}</strong> para <strong>${escapar(capacitacion.nombre)}</strong>. Tu inscripción está completa.`,
-      ) +
+      parrafo(escapar(recibido)) +
       (conLink ? parrafo('Acá tenés los datos de cada clase, con el link de acceso a las virtuales:') : '') +
       clasesHtml(clases, { conLink: true }) +
       botonPersonal(urlPersonal),
   });
   const texto = [
     `Confirmamos tu pago, ${inscripcion.nombre}.`,
-    `Recibimos tu pago de ${pesos(inscripcion.monto)} para ${capacitacion.nombre}. Tu inscripción está completa.`,
+    recibido,
     clasesTexto(clases, { conLink: true }),
     textoPersonal(urlPersonal),
   ]
@@ -155,7 +193,9 @@ export const mailPagoConfirmado = ({ inscripcion, capacitacion, clases, urlPerso
   return { asunto, html, texto };
 };
 
-export const mailPagoRechazado = ({ inscripcion, capacitacion, urlPersonal }) => {
+export const mailPagoRechazado = ({ inscripcion, capacitacion, urlPersonal, grupo = null }) => {
+  const monto = montoVisible(inscripcion, grupo);
+  const porGrupo = grupo ? ` (${personas(grupo.cantidad)})` : '';
   const asunto = `Revisá tu pago: ${capacitacion.nombre}`;
   const motivo = inscripcion.motivoRechazo;
   const html = base({
@@ -166,7 +206,7 @@ export const mailPagoRechazado = ({ inscripcion, capacitacion, urlPersonal }) =>
       ) +
       (motivo ? recuadro(`<strong>Motivo:</strong> ${escapar(motivo)}`) : '') +
       parrafo(
-        `Para completar la inscripción, respondé este mail con un comprobante válido por <strong>${pesos(inscripcion.monto)}</strong>.`,
+        `Para completar la inscripción, respondé este mail con un comprobante válido por <strong>${pesos(monto)}</strong>${porGrupo}.`,
       ) +
       (capacitacion.instruccionesPago ? recuadro(escapar(capacitacion.instruccionesPago).replace(/\n/g, '<br>')) : '') +
       botonPersonal(urlPersonal),
@@ -175,7 +215,7 @@ export const mailPagoRechazado = ({ inscripcion, capacitacion, urlPersonal }) =>
     `${inscripcion.nombre}, no pudimos confirmar tu pago.`,
     `Revisamos el comprobante de tu inscripción a ${capacitacion.nombre} y no pudimos confirmarlo.`,
     motivo ? `Motivo: ${motivo}` : '',
-    `Para completar la inscripción, respondé este mail con un comprobante válido por ${pesos(inscripcion.monto)}.`,
+    `Para completar la inscripción, respondé este mail con un comprobante válido por ${pesos(monto)}${porGrupo}.`,
     capacitacion.instruccionesPago || '',
     textoPersonal(urlPersonal),
   ]
@@ -186,10 +226,19 @@ export const mailPagoRechazado = ({ inscripcion, capacitacion, urlPersonal }) =>
 
 // ---------- Recordatorio ----------
 
-export const mailRecordatorio = ({ inscripcion, capacitacion, clase, numero, total, habilitada, urlPersonal }) => {
+export const mailRecordatorio = ({
+  inscripcion,
+  capacitacion,
+  clase,
+  numero,
+  total,
+  habilitada,
+  urlPersonal,
+  grupo = null,
+}) => {
   const cual = total > 1 ? `la clase ${numero} de ` : '';
   const asunto = `Recordatorio: ${total > 1 ? `clase ${numero} de ` : ''}${capacitacion.nombre}`;
-  const pendiente = inscripcion.estadoPago === 'pendiente';
+  const pendiente = inscripcion.estadoPago === 'pendiente' && !pagaOtro(grupo);
   const avisoPago = pendiente
     ? 'Tu pago todavía figura pendiente. Si ya pagaste, respondé este mail con el comprobante.'
     : '';

@@ -13,6 +13,7 @@ import {
   mailAccesoEmpresa,
 } from '../mails/plantillas.js';
 import { inicioDeClase } from '../mails/formato.js';
+import { datosGrupo } from './grupos.service.js';
 
 // Qué mail se manda y cuándo. Las plantillas están en src/mails/plantillas.js.
 
@@ -46,27 +47,27 @@ export const notificarInscripcion = async (inscripcionId) => {
     ...datos,
     habilitada: estaHabilitada(datos.inscripcion),
     urlPersonal: urlPersonal(datos.inscripcion),
+    grupo: await datosGrupo(datos.inscripcion),
   });
   return registrar('inscripcion', datos.inscripcion, contenido);
 };
 
 // Avisa el resultado de la revisión del pago (confirmado o rechazado)
-export const notificarPago = async (inscripcionId) => {
+// Avisa el resultado de la revisión del pago (confirmado o rechazado).
+// En un grupo, el rechazo le llega solo a quien gestiona el pago, salvo que se pida explícitamente (reenvío).
+export const notificarPago = async (inscripcionId, { aCualquierIntegrante = false } = {}) => {
   const datos = await datosDe(inscripcionId);
   if (!datos) return null;
   const { inscripcion } = datos;
-  if (inscripcion.estadoPago === 'confirmado')
-    return registrar(
-      'pago_confirmado',
-      inscripcion,
-      mailPagoConfirmado({ ...datos, urlPersonal: urlPersonal(inscripcion) }),
-    );
-  if (inscripcion.estadoPago === 'rechazado')
-    return registrar(
-      'pago_rechazado',
-      inscripcion,
-      mailPagoRechazado({ ...datos, urlPersonal: urlPersonal(inscripcion) }),
-    );
+  const grupo = await datosGrupo(inscripcion);
+  const extra = { ...datos, urlPersonal: urlPersonal(inscripcion), grupo };
+  if (inscripcion.estadoPago === 'confirmado') {
+    return registrar('pago_confirmado', inscripcion, mailPagoConfirmado(extra));
+  }
+  if (inscripcion.estadoPago === 'rechazado') {
+    if (grupo && !grupo.soyResponsable && !aCualquierIntegrante) return null;
+    return registrar('pago_rechazado', inscripcion, mailPagoRechazado(extra));
+  }
   return null;
 };
 
@@ -143,6 +144,7 @@ export const enviarRecordatorios = async (ahora = new Date()) => {
         total: todas.length,
         habilitada: estaHabilitada(inscripcion),
         urlPersonal: urlPersonal(inscripcion),
+        grupo: await datosGrupo(inscripcion),
       });
       if (await registrar('recordatorio', inscripcion, contenido, { claseId: clase.id })) enviados += 1;
     }

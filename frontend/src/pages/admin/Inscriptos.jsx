@@ -129,6 +129,13 @@ function Inscriptos() {
                   <td>
                     {i.organizacion}
                     {i.empresa?.pendienteRevision && <span className="tabla__secundario">Empresa a revisar</span>}
+                    {i.grupo && (
+                      <span className="tabla__secundario">
+                        {i.grupo.soyResponsable
+                          ? `Inscribió a un grupo de ${i.grupo.cantidad}`
+                          : `Grupo de ${i.grupo.cantidad}, cargado por ${i.grupo.responsable}`}
+                      </span>
+                    )}
                   </td>
                   <td>{i.telefono}</td>
                   <td>{i.esSocio ? 'Sí' : 'No'}</td>

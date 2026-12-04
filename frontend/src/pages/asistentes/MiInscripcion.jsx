@@ -139,24 +139,57 @@ function MiInscripcion() {
 
 // Estado de la inscripción y del pago
 function Estado({ datos }) {
-  const { estadoPago, monto, comprobanteRecibido, motivoRechazo, capacitacion } = datos;
+  const { estadoPago, monto, comprobanteRecibido, motivoRechazo, capacitacion, grupo } = datos;
+  // En un grupo, el pago lo gestiona quien completó el formulario, por el total de todas las personas
+  const pagaOtro = grupo && !grupo.soyResponsable;
+  const importe = formatearCosto(grupo?.soyResponsable ? grupo.total : monto);
+  const porGrupo = grupo?.soyResponsable ? ` (${grupo.cantidad} personas)` : '';
+  const quien = grupo && (
+    <p className="mi__parrafo texto-suave">
+      {grupo.soyResponsable
+        ? `Inscribiste a ${grupo.cantidad} personas en esta capacitación.`
+        : `Te inscribió ${grupo.responsable}, junto con ${grupo.cantidad - 1} ${grupo.cantidad === 2 ? 'persona más' : 'personas más'}.`}
+    </p>
+  );
 
   if (estadoPago === 'no_corresponde' || estadoPago === 'confirmado') {
     return (
-      <p className="mensaje-ok">
-        Tu inscripción está confirmada
-        {estadoPago === 'confirmado' ? ` y tu pago de ${formatearCosto(monto)} también` : ''}.
-      </p>
+      <div className="mensaje-ok">
+        <p className="mi__parrafo">
+          Tu inscripción está confirmada
+          {estadoPago === 'confirmado'
+            ? pagaOtro
+              ? ' y el pago también'
+              : ` y tu pago de ${importe}${porGrupo} también`
+            : ''}
+          .
+        </p>
+        {quien}
+      </div>
+    );
+  }
+  if (pagaOtro) {
+    return (
+      <div className="mensaje-aviso">
+        <p className="mi__parrafo">
+          {estadoPago === 'rechazado'
+            ? `Todavía no pudimos confirmar el pago de tu inscripción. Lo está resolviendo ${grupo.responsable}.`
+            : `El pago de tu inscripción está pendiente. Lo gestiona ${grupo.responsable}.`}
+        </p>
+        {quien}
+      </div>
     );
   }
   if (estadoPago === 'rechazado') {
     return (
       <div className="mensaje-error">
         <p className="mi__parrafo">
-          No pudimos confirmar tu pago de {formatearCosto(monto)}.{motivoRechazo && ` Motivo: ${motivoRechazo}.`}
+          No pudimos confirmar tu pago de {importe}
+          {porGrupo}.{motivoRechazo && ` Motivo: ${motivoRechazo}.`}
         </p>
         <p className="mi__parrafo">Respondé el mail que te enviamos con un comprobante válido.</p>
         {capacitacion.instruccionesPago && <pre className="mi__instrucciones">{capacitacion.instruccionesPago}</pre>}
+        {quien}
       </div>
     );
   }
@@ -164,12 +197,13 @@ function Estado({ datos }) {
     <div className="mensaje-aviso">
       <p className="mi__parrafo">
         {comprobanteRecibido
-          ? `Recibimos tu comprobante por ${formatearCosto(monto)}. Te avisamos cuando confirmemos el pago.`
-          : `Tu pago de ${formatearCosto(monto)} está pendiente. Para completar la inscripción, respondé el mail de confirmación con el comprobante.`}
+          ? `Recibimos tu comprobante por ${importe}${porGrupo}. Te avisamos cuando confirmemos el pago.`
+          : `Tu pago de ${importe}${porGrupo} está pendiente. Para completar la inscripción, respondé el mail de confirmación con el comprobante.`}
       </p>
       {!comprobanteRecibido && capacitacion.instruccionesPago && (
         <pre className="mi__instrucciones">{capacitacion.instruccionesPago}</pre>
       )}
+      {quien}
     </div>
   );
 }

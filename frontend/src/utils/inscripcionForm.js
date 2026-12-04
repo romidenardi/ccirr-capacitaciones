@@ -1,22 +1,34 @@
 // Reglas del formulario público de inscripción
 
-export const VALORES_INSCRIPCION = {
+// Hasta cuántas personas se pueden inscribir en un mismo formulario (igual que el backend)
+export const MAXIMO_PERSONAS = 10;
+
+// Datos de cada persona. La primera es quien completa el formulario.
+let contador = 0;
+export const personaVacia = () => ({
+  _clave: `persona-${(contador += 1)}`,
   nombre: '',
   apellido: '',
-  dni: '',
-  fechaNacimiento: '',
   email: '',
   telefono: '',
+  dni: '',
+  fechaNacimiento: '',
+  cargo: '',
+  restriccionAlimentaria: '',
+  restriccionOtra: '',
+});
+
+// Lo que va una sola vez por formulario: la organización (común a todas las personas) y el cierre
+export const VALORES_INSCRIPCION = {
   cuit: '',
   organizacion: '',
   esSocio: '', // 'si' | 'no' (solo se pregunta si la organización no está cargada)
-  cargo: '',
   comoSeEntero: '',
-  restriccionAlimentaria: '',
-  restriccionOtra: '',
   consentimiento: false,
   sitioWeb: '', // campo trampa para robots: queda vacío
 };
+
+export const valoresIniciales = () => ({ ...VALORES_INSCRIPCION, personas: [personaVacia()] });
 
 export const CANALES = [
   { valor: 'mail', texto: 'Mail del CCIRR' },
@@ -45,23 +57,13 @@ export const esSocioEfectivo = (empresa, respuesta) => {
 export const TIPOS_COMPROBANTE = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 export const MAXIMO_COMPROBANTE = 5 * 1024 * 1024;
 
-// Arma el envío (multipart: datos + archivo)
+// Arma el envío (multipart: datos + archivo). Las personas van en una lista; la organización, una vez.
 export const armarEnvio = (form, { empresa, comprobante }) => {
   const datos = new FormData();
-  const campos = [
-    'nombre',
-    'apellido',
-    'dni',
-    'fechaNacimiento',
-    'email',
-    'telefono',
-    'cargo',
-    'comoSeEntero',
-    'restriccionAlimentaria',
-    'restriccionOtra',
-    'sitioWeb',
-  ];
-  for (const campo of campos) datos.append(campo, form[campo]);
+  const personas = form.personas.map(({ _clave, ...persona }) => persona);
+  datos.append('personas', JSON.stringify(personas));
+  datos.append('comoSeEntero', form.comoSeEntero);
+  datos.append('sitioWeb', form.sitioWeb);
   // Sin búsqueda de CUIT (la organización no se pide o quedó vacía): no se envía organización
   datos.append('cuit', empresa ? form.cuit : '');
   datos.append('organizacion', empresa?.encontrada ? empresa.nombre : empresa ? form.organizacion : '');

@@ -34,6 +34,7 @@ export const generarExcelInscriptos = async ({ capacitacion, clases, inscripcion
     { header: 'Pago', key: 'pago', width: 22 },
     { header: 'Cómo se enteró', key: 'canal', width: 20 },
     { header: 'Restricción alimentaria', key: 'restriccion', width: 22 },
+    { header: 'Inscripto por', key: 'grupo', width: 24 },
     { header: 'Inscripción', key: 'fecha', width: 12, style: { numFmt: 'dd/mm/yyyy' } },
     ...clases.map((c, i) => ({ header: `Clase ${i + 1} (${fechaCorta(c.fecha)})`, key: `clase${i}`, width: 14 })),
     { header: 'Asistencias', key: 'asistencias', width: 12 },
@@ -56,6 +57,8 @@ export const generarExcelInscriptos = async ({ capacitacion, clases, inscripcion
       pago: ESTADOS_VISIBLES[i.estadoVisible],
       canal: CANALES[i.comoSeEntero] || '',
       restriccion: textoRestriccion(i),
+      // En un grupo: quién completó el formulario y cuántas personas inscribió
+      grupo: i.grupo ? (i.grupo.soyResponsable ? `Grupo de ${i.grupo.cantidad}` : i.grupo.responsable) : '',
       fecha: new Date(i.createdAt),
       asistencias: `${i.asistencia.asistidas}/${i.asistencia.totalClases}`,
       certificado: i.asistencia.cumple ? 'Sí' : 'No',

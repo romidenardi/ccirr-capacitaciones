@@ -185,3 +185,43 @@
 .inscripcion__opciones--varias + input {
   margin-top: 0.5rem;
 }
+
+/* Personas agregadas al formulario */
+.inscripcion__grupo--persona {
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--verde-claro);
+  border-radius: var(--radio);
+}
+
+.inscripcion__grupo--persona legend {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  float: left; /* deja la leyenda dentro del recuadro */
+}
+
+.inscripcion__quitar {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b03a2e;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.inscripcion__agregar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: -0.5rem 0 2rem;
+}
+
+.inscripcion__inscriptas {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}

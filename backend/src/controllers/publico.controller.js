@@ -7,7 +7,8 @@ import { detectarTipo, guardarArchivo, borrarArchivo } from '../utils/archivos.j
 import { montoAPagar, estadoPagoInicial, generarToken } from '../utils/inscripcion.js';
 import { empresaParaCuit } from '../services/empresas.service.js';
 import { notificarInscripcion } from '../services/notificaciones.service.js';
-import { resolverCampos } from '../utils/camposFormulario.js';
+import { resolverCampos, RESTRICCIONES } from '../utils/camposFormulario.js';
+import { MAXIMO_PERSONAS, datosGrupo } from '../services/grupos.service.js';
 import { aRespuesta as materialPublico, enviarArchivo } from './material.controller.js';
 import { estaHabilitada } from '../services/notificaciones.service.js';
 import { enviarPdf } from './certificado.controller.js';
@@ -75,7 +76,7 @@ export const buscarEmpresaPorCuit = asyncHandler(async (req, res) => {
   res.json({ encontrada: true, nombre: empresa.nombre, esSocia: empresa.esSocia && !empresa.pendienteRevision });
 });
 
-// Mensaje si falta un campo obligatorio
+// Mensaje si falta un campo obligatorio (para una sola persona, en segunda persona)
 const FALTA = {
   telefono: 'Escribí un teléfono.',
   dni: 'Escribí tu DNI.',
@@ -86,37 +87,134 @@ const FALTA = {
   restriccionAlimentaria: 'Indicá si tenés alguna restricción alimentaria.',
 };
 
-const texto = (valor) => (valor && String(valor).trim() ? String(valor).trim().replace(/\s+/g, ' ') : null);
+// Para las personas agregadas a un grupo: "Persona 2: falta el DNI."
+const FALTA_OTRA = {
+  nombre: 'falta el nombre.',
+  apellido: 'falta el apellido.',
+  email: 'el mail no es válido.',
+  telefono: 'falta el teléfono.',
+  dni: 'falta el DNI.',
+  fechaNacimiento: 'falta la fecha de nacimiento.',
+  cargo: 'falta el cargo.',
+  restriccionAlimentaria: 'falta indicar si tiene alguna restricción alimentaria.',
+  restriccionOtra: 'falta detallar la restricción alimentaria.',
+};
+const FALTA_PRIMERA = {
+  nombre: 'Escribí tu nombre.',
+  apellido: 'Escribí tu apellido.',
+  email: 'Escribí un mail válido.',
+  restriccionOtra: 'Contanos cuál es tu restricción alimentaria.',
+};
 
-// Toma del formulario solo los campos que pide esta capacitación y controla los obligatorios.
-// Los que no se piden quedan vacíos aunque lleguen con algún valor.
-export const leerCampos = (body, campos) => {
+const texto = (valor) => (valor && String(valor).trim() ? String(valor).trim().replace(/\s+/g, ' ') : null);
+const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CAMPOS_PERSONA = ['telefono', 'dni', 'fechaNacimiento', 'cargo', 'restriccionAlimentaria'];
+
+// Datos de una persona: solo los campos que pide esta capacitación, controlando obligatorios y formato.
+// numero: 1 para quien completa el formulario; 2, 3… para las personas agregadas.
+export const leerPersona = (datos, campos, numero = 1) => {
+  const error = (campo) => {
+    if (numero === 1) return httpError(FALTA_PRIMERA[campo] || FALTA[campo] || FALTA_OTRA[campo]);
+    return httpError(`Persona ${numero}: ${FALTA_OTRA[campo]}`);
+  };
+  const p = {
+    nombre: texto(datos.nombre),
+    apellido: texto(datos.apellido),
+    email: texto(datos.email)?.toLowerCase() ?? null,
+    telefono: texto(datos.telefono),
+    dni: texto(datos.dni),
+    fechaNacimiento: texto(datos.fechaNacimiento),
+    cargo: texto(datos.cargo),
+    restriccionAlimentaria: texto(datos.restriccionAlimentaria),
+  };
+  if (!p.nombre) throw error('nombre');
+  if (!p.apellido) throw error('apellido');
+  if (!p.email || !MAIL.test(p.email) || p.email.length > 200) throw error('email');
+
+  for (const campo of CAMPOS_PERSONA) {
+    const modo = campos[campo];
+    if (modo === 'obligatorio' && !p[campo]) throw error(campo);
+    if (modo === 'no_pedir') p[campo] = null;
+  }
+
+  // Formatos
+  const prefijo = numero === 1 ? '' : `Persona ${numero}: `;
+  if (p.nombre.length > 100 || p.apellido.length > 100)
+    throw httpError(`${prefijo}El nombre o el apellido es demasiado largo.`);
+  if (p.dni && !/^\d{7,9}$/.test(p.dni)) {
+    throw httpError(`${prefijo}El DNI tiene que tener solo números (7 u 8 dígitos).`);
+  }
+  if (p.fechaNacimiento && Number.isNaN(Date.parse(p.fechaNacimiento))) {
+    throw httpError(`${prefijo}La fecha de nacimiento no es válida.`);
+  }
+  if (p.telefono && p.telefono.length > 40) throw httpError(`${prefijo}El teléfono es demasiado largo.`);
+  if (p.cargo && p.cargo.length > 120) throw httpError(`${prefijo}El cargo es demasiado largo.`);
+  if (p.restriccionAlimentaria && !RESTRICCIONES.includes(p.restriccionAlimentaria)) {
+    throw httpError(`${prefijo}Opción de restricción alimentaria no válida.`);
+  }
+
+  p.restriccionOtra =
+    p.restriccionAlimentaria === 'otra' ? (texto(datos.restriccionOtra)?.slice(0, 200) ?? null) : null;
+  if (p.restriccionAlimentaria === 'otra' && !p.restriccionOtra) throw error('restriccionOtra');
+  return p;
+};
+
+// Organización (una sola vez para todo el formulario) y "¿cómo te enteraste?"
+export const leerOrganizacion = (body, campos) => {
   const valores = {
-    telefono: texto(body.telefono),
-    dni: texto(body.dni),
-    fechaNacimiento: texto(body.fechaNacimiento),
-    cargo: texto(body.cargo),
-    comoSeEntero: texto(body.comoSeEntero),
-    restriccionAlimentaria: texto(body.restriccionAlimentaria),
     cuit: soloDigitos(body.cuit) || null,
     organizacion: texto(body.organizacion),
+    comoSeEntero: texto(body.comoSeEntero),
   };
-  for (const [campo, modo] of Object.entries(campos)) {
-    const presente = campo === 'organizacion' ? valores.cuit && valores.organizacion : valores[campo];
-    if (modo === 'obligatorio' && !presente) throw httpError(FALTA[campo]);
-    if (modo === 'no_pedir') {
-      if (campo === 'organizacion') Object.assign(valores, { cuit: null, organizacion: null });
-      else valores[campo] = null;
-    }
+  if (campos.organizacion === 'obligatorio' && !(valores.cuit && valores.organizacion)) {
+    throw httpError(FALTA.organizacion);
   }
+  if (campos.organizacion === 'no_pedir') Object.assign(valores, { cuit: null, organizacion: null });
   // Organización a medias (CUIT sin nombre o al revés): no se puede vincular a una empresa
   if (Boolean(valores.cuit) !== Boolean(valores.organizacion)) throw httpError(FALTA.organizacion);
 
-  valores.restriccionOtra = valores.restriccionAlimentaria === 'otra' ? texto(body.restriccionOtra) : null;
-  if (valores.restriccionAlimentaria === 'otra' && !valores.restriccionOtra) {
-    throw httpError('Contanos cuál es tu restricción alimentaria.');
-  }
+  if (campos.comoSeEntero === 'obligatorio' && !valores.comoSeEntero) throw httpError(FALTA.comoSeEntero);
+  if (campos.comoSeEntero === 'no_pedir') valores.comoSeEntero = null;
   return valores;
+};
+
+// Las personas del formulario: el campo "personas" (lista en JSON) o, si no viene, una sola persona
+// con los datos sueltos (como enviaba el formulario antes de las inscripciones grupales).
+export const leerPersonas = (body, campos) => {
+  let lista = [body];
+  if (body.personas !== undefined) {
+    try {
+      lista = typeof body.personas === 'string' ? JSON.parse(body.personas) : body.personas;
+    } catch {
+      throw httpError('No se pudieron leer los datos de las personas.');
+    }
+  }
+  if (!Array.isArray(lista) || lista.length === 0) throw httpError('Completá los datos de al menos una persona.');
+  if (lista.length > MAXIMO_PERSONAS) {
+    throw httpError(`Se pueden inscribir hasta ${MAXIMO_PERSONAS} personas por formulario.`);
+  }
+  const personas = lista.map((datos, i) => leerPersona(datos || {}, campos, i + 1));
+
+  const vistos = new Map();
+  personas.forEach((p, i) => {
+    if (vistos.has(p.email)) {
+      throw httpError(
+        `Las personas ${vistos.get(p.email) + 1} y ${i + 1} tienen el mismo mail. Cada persona necesita el suyo.`,
+      );
+    }
+    vistos.set(p.email, i);
+  });
+  return personas;
+};
+
+// Lectura completa de una sola persona (se mantiene por compatibilidad y para las pruebas)
+export const leerCampos = (body, campos) => {
+  const org = leerOrganizacion(body, campos);
+  const { restriccionAlimentaria, restriccionOtra, telefono, dni, fechaNacimiento, cargo } = leerPersona(
+    { nombre: 'x', apellido: 'x', email: 'x@x.com', ...body },
+    campos,
+  );
+  return { ...org, telefono, dni, fechaNacimiento, cargo, restriccionAlimentaria, restriccionOtra };
 };
 
 export const crearInscripcion = asyncHandler(async (req, res) => {
@@ -137,18 +235,32 @@ export const crearInscripcion = asyncHandler(async (req, res) => {
     const resultado = await sequelize.transaction(async (transaction) => {
       // Se bloquea la fila de la capacitación: dos inscripciones al mismo tiempo no pueden pasarse del cupo
       const capacitacion = await buscarPublicada(req.params.slug, { transaction, lock: transaction.LOCK.UPDATE });
+      const campos = resolverCampos(capacitacion);
+      const personas = leerPersonas(b, campos);
+      const { cuit, organizacion, comoSeEntero } = leerOrganizacion(b, campos);
 
-      const email = b.email.trim().toLowerCase();
-      const inscriptos = await Inscripcion.count({ where: { capacitacionId: capacitacion.id }, transaction });
-      if (capacitacion.cupo && inscriptos >= capacitacion.cupo) {
-        throw httpError('El cupo de esta capacitación está completo.', 409);
-      }
-      if (await Inscripcion.findOne({ where: { capacitacionId: capacitacion.id, email }, transaction })) {
-        throw httpError('Ya hay una inscripción con ese mail en esta capacitación.', 409);
+      // Cupo: se inscribe todo el grupo o nadie
+      if (capacitacion.cupo) {
+        const inscriptos = await Inscripcion.count({ where: { capacitacionId: capacitacion.id }, transaction });
+        const libres = capacitacion.cupo - inscriptos;
+        if (libres <= 0) throw httpError('El cupo de esta capacitación está completo.', 409);
+        if (personas.length > libres) {
+          throw httpError(
+            `Quedan ${libres} ${libres === 1 ? 'lugar' : 'lugares'} y estás inscribiendo a ${personas.length} personas. Quitá ${personas.length - libres} para continuar.`,
+            409,
+          );
+        }
       }
 
-      const datos = leerCampos(b, resolverCampos(capacitacion));
-      const { cuit, organizacion } = datos;
+      const repetidas = await Inscripcion.findAll({
+        where: { capacitacionId: capacitacion.id, email: personas.map((p) => p.email) },
+        attributes: ['email'],
+        transaction,
+      });
+      if (repetidas.length) {
+        throw httpError(`Ya hay una inscripción con el mail ${repetidas[0].email} en esta capacitación.`, 409);
+      }
+
       const empresa = cuit ? await empresaParaCuit({ cuit, organizacion }, transaction) : null;
 
       // Empresa ya verificada: manda lo que diga la base. Empresa nueva o a revisar: lo que declaró la persona.
@@ -165,48 +277,58 @@ export const crearInscripcion = asyncHandler(async (req, res) => {
         throw httpError('Para inscribirte tenés que adjuntar el comprobante de pago.');
       }
 
+      // Un solo comprobante para todo el grupo
       if (monto && req.file) claveArchivo = await guardarArchivo(req.file.buffer, 'comprobantes', archivo.ext);
 
-      const inscripcion = await Inscripcion.create(
-        {
-          capacitacionId: capacitacion.id,
-          empresaId: empresa?.id ?? null,
-          nombre: b.nombre.trim(),
-          apellido: b.apellido.trim(),
-          organizacion: verificada ? empresa.nombre : organizacion,
-          cuit,
-          cargo: datos.cargo,
-          dni: datos.dni,
-          fechaNacimiento: datos.fechaNacimiento,
-          telefono: datos.telefono,
-          email,
-          esSocio,
-          monto,
-          comoSeEntero: datos.comoSeEntero,
-          restriccionAlimentaria: datos.restriccionAlimentaria,
-          restriccionOtra: datos.restriccionOtra,
-          comprobantePagoUrl: claveArchivo,
-          estadoPago: estadoPagoInicial(monto),
-          tokenAcceso: generarToken(crypto.randomBytes(32)),
-          consentimientoAt: new Date(),
-          comparteConOrganizacion: Boolean(empresa),
-        },
-        { transaction },
-      );
+      // Grupo: todas las inscripciones llevan el id de la de quien completó el formulario
+      const idPrimera = crypto.randomUUID();
+      const grupoId = personas.length > 1 ? idPrimera : null;
+      const ahora = new Date();
 
-      return { capacitacion, inscripcion };
+      const inscripciones = [];
+      for (const [i, p] of personas.entries()) {
+        inscripciones.push(
+          await Inscripcion.create(
+            {
+              ...(i === 0 ? { id: idPrimera } : {}),
+              capacitacionId: capacitacion.id,
+              empresaId: empresa?.id ?? null,
+              ...p,
+              organizacion: verificada ? empresa.nombre : organizacion,
+              cuit,
+              esSocio,
+              monto,
+              comoSeEntero,
+              comprobantePagoUrl: claveArchivo,
+              estadoPago: estadoPagoInicial(monto),
+              tokenAcceso: generarToken(crypto.randomBytes(32)),
+              consentimientoAt: ahora,
+              comparteConOrganizacion: Boolean(empresa),
+              grupoId,
+            },
+            { transaction },
+          ),
+        );
+      }
+      return { capacitacion, inscripciones };
     });
 
-    const { capacitacion, inscripcion } = resultado;
-    // El mail sale en segundo plano: si el servidor de correo tarda o falla, la inscripción ya está hecha
-    notificarInscripcion(inscripcion.id).catch((error) => console.error('[mail] Inscripción:', error.message));
+    const { capacitacion, inscripciones } = resultado;
+    const [primera] = inscripciones;
+    // Cada persona recibe su mail en segundo plano: si el correo tarda o falla, la inscripción ya está hecha
+    for (const inscripcion of inscripciones) {
+      notificarInscripcion(inscripcion.id).catch((error) => console.error('[mail] Inscripción:', error.message));
+    }
+    const monto = primera.monto ? Number(primera.monto) : null;
     res.status(201).json({
-      nombre: inscripcion.nombre,
-      email: inscripcion.email,
+      nombre: primera.nombre,
+      email: primera.email,
+      personas: inscripciones.map((i) => ({ nombre: i.nombre, apellido: i.apellido, email: i.email })),
       capacitacion: datosPublicos(capacitacion, 0),
-      monto: inscripcion.monto,
-      estadoPago: inscripcion.estadoPago,
-      comprobanteRecibido: Boolean(inscripcion.comprobantePagoUrl),
+      monto,
+      total: monto ? monto * inscripciones.length : null,
+      estadoPago: primera.estadoPago,
+      comprobanteRecibido: Boolean(primera.comprobantePagoUrl),
     });
   } catch (error) {
     // Si algo falló después de guardar el archivo, se borra para no dejar comprobantes sueltos
@@ -258,6 +380,12 @@ export const getMiInscripcion = asyncHandler(async (req, res) => {
     comprobanteRecibido: Boolean(inscripcion.comprobantePagoUrl),
     habilitada,
     hayMaterial,
+    grupo: await (async () => {
+      const g = await datosGrupo(inscripcion);
+      return (
+        g && { cantidad: g.cantidad, soyResponsable: g.soyResponsable, responsable: g.responsable, total: g.total }
+      );
+    })(),
     capacitacion: {
       nombre: capacitacion.nombre,
       estado: capacitacion.estado,

@@ -228,6 +228,13 @@ function InscripcionDetalle() {
               </span>
               <span className={`estado ${estado.clase}`}>{estado.texto}</span>
             </div>
+            {inscripcion.grupo && inscripcion.monto && (
+              <p className="ficha__fila texto-suave">
+                Pago de un grupo de {inscripcion.grupo.cantidad} personas, por un total de{' '}
+                {formatearCosto(inscripcion.grupo.total)}. Confirmar, rechazar o adjuntar el comprobante se aplica a
+                todo el grupo.
+              </p>
+            )}
             {inscripcion.estadoPago === 'rechazado' && inscripcion.motivoRechazo && (
               <p className="ficha__fila">Motivo del rechazo: {inscripcion.motivoRechazo}</p>
             )}
@@ -257,7 +264,9 @@ function InscripcionDetalle() {
                         pago('confirmar', avisar ? 'Pago confirmado. Le avisamos por mail.' : 'Pago confirmado.')
                       }
                     >
-                      Confirmar pago
+                      {inscripcion.grupo
+                        ? `Confirmar pago del grupo (${inscripcion.grupo.cantidad})`
+                        : 'Confirmar pago'}
                     </button>
                   )}
                   {inscripcion.estadoPago !== 'rechazado' && !rechazando && (
@@ -266,7 +275,7 @@ function InscripcionDetalle() {
                       className="boton boton--peligro boton--chico"
                       onClick={() => setRechazando(true)}
                     >
-                      Rechazar pago
+                      {inscripcion.grupo ? 'Rechazar pago del grupo' : 'Rechazar pago'}
                     </button>
                   )}
                   {(inscripcion.estadoPago === 'confirmado' || inscripcion.estadoPago === 'rechazado') && (
@@ -284,7 +293,9 @@ function InscripcionDetalle() {
 
                 <label className="casilla ficha__fila">
                   <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} />
-                  Avisarle por mail cuando confirme o rechace el pago
+                  {inscripcion.grupo
+                    ? 'Avisar por mail: la confirmación a cada persona; el rechazo, a quien gestiona el pago'
+                    : 'Avisarle por mail cuando confirme o rechace el pago'}
                 </label>
 
                 {rechazando && (
@@ -313,6 +324,36 @@ function InscripcionDetalle() {
               </>
             )}
           </div>
+
+          {inscripcion.grupo && (
+            <div className="ficha__panel">
+              <h2>Grupo</h2>
+              <p className="ficha__fila">
+                {inscripcion.grupo.soyResponsable
+                  ? `Completó el formulario e inscribió a ${inscripcion.grupo.cantidad} personas.`
+                  : `La inscribió ${inscripcion.grupo.responsable}, en un grupo de ${inscripcion.grupo.cantidad} personas.`}
+              </p>
+              <ul className="ficha__mails">
+                {(inscripcion.grupo.integrantes || []).map((p) => (
+                  <li key={p.id}>
+                    <span>
+                      {p.id === inscripcionId ? (
+                        <strong>
+                          {p.nombre} {p.apellido}
+                        </strong>
+                      ) : (
+                        <Link to={`/admin/capacitaciones/${capacitacionId}/inscriptos/${p.id}`}>
+                          {p.nombre} {p.apellido}
+                        </Link>
+                      )}{' '}
+                      <span className="texto-suave">· {p.email}</span>
+                    </span>
+                    {p.id === inscripcion.grupo.responsableId && <span className="estado">Gestiona el pago</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="ficha__panel">
             <h2>Asistencia</h2>
