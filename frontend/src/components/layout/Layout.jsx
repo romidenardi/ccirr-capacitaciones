@@ -12,7 +12,13 @@ function Layout() {
       <header className="layout__barra">
         <div className="contenedor layout__barra-interior">
           <NavLink to="/" className="layout__marca">
-            <span className="layout__marca-sigla">CCIRR</span>
+            <img
+              src="/logo-ccirr.png"
+              alt="Centro Comercial e Industrial de Rafaela y la Región"
+              className="layout__marca-logo"
+              width="48"
+              height="48"
+            />
             <span className="layout__marca-seccion">Capacitaciones</span>
           </NavLink>
           <nav className="layout__nav" aria-label="Secciones">
