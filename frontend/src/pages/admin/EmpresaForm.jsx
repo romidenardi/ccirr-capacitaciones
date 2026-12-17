@@ -141,6 +141,13 @@ function EmpresaForm() {
         </p>
       )}
 
+      {!esNueva && !empresa.cuit && (
+        <p className="mensaje-aviso">
+          Esta empresa no tiene CUIT. Cargalo para que el formulario de inscripción la reconozca y aplique el precio que
+          corresponde.
+        </p>
+      )}
+
       <form onSubmit={guardar} noValidate>
         <fieldset className="cap-form__seccion">
           <legend>Datos de la empresa</legend>
@@ -162,8 +169,18 @@ function EmpresaForm() {
           </label>
 
           <label className="campo">
-            <span className="campo__etiqueta">CUIT (opcional)</span>
-            <input name="cuit" value={form.cuit} onChange={cambiar} inputMode="numeric" placeholder="30-12345678-9" />
+            <span className="campo__etiqueta">CUIT</span>
+            <input
+              name="cuit"
+              value={form.cuit}
+              onChange={cambiar}
+              inputMode="numeric"
+              placeholder="30-12345678-9"
+              required
+            />
+            <span className="campo__ayuda">
+              Identifica a la empresa cuando alguien lo escribe en el formulario de inscripción.
+            </span>
           </label>
 
           <label className="campo cap-form__ancho">

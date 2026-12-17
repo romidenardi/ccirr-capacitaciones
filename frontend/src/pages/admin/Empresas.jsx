@@ -55,6 +55,7 @@ function Empresas() {
             <option value="si">Socias</option>
             <option value="no">No socias</option>
             <option value="revisar">A revisar</option>
+            <option value="sincuit">Sin CUIT</option>
           </select>
         </label>
       </div>
@@ -87,7 +88,9 @@ function Empresas() {
                     <Link to={`/admin/empresas/${e.id}`}>{e.nombre}</Link>
                   </td>
                   <td>{e.rubro}</td>
-                  <td>{formatearCuit(e.cuit)}</td>
+                  <td>
+                    {e.cuit ? formatearCuit(e.cuit) : <span className="estado estado--revisar">Falta el CUIT</span>}
+                  </td>
                   <td>
                     {e.pendienteRevision ? (
                       <span className="estado estado--revisar">A revisar</span>

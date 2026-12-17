@@ -40,7 +40,7 @@ const findEmpresa = async (id) => {
   return empresa;
 };
 
-// Listado con búsqueda (?q=texto, busca en nombre, rubro y CUIT) y filtro (?socia=si|no|revisar)
+// Listado con búsqueda (?q=texto, busca en nombre, rubro y CUIT) y filtro (?socia=si|no|revisar|sincuit)
 export const listEmpresas = asyncHandler(async (req, res) => {
   const where = {};
   const q = String(req.query.q || '').trim();
@@ -56,6 +56,8 @@ export const listEmpresas = asyncHandler(async (req, res) => {
     delete where.esSocia;
     where.pendienteRevision = true;
   }
+  // Las cargadas antes de que el CUIT fuera obligatorio, para completarlas
+  if (req.query.socia === 'sincuit') where.cuit = null;
 
   const empresas = await Empresa.findAll({
     where,

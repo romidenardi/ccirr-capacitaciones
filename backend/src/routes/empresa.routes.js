@@ -18,21 +18,31 @@ const router = Router();
 
 const commonRules = [
   body('rubro').optional({ values: 'null' }).isLength({ max: 120 }).withMessage('El rubro es demasiado largo.'),
-  body('cuit')
-    .optional({ values: 'falsy' })
-    .custom(cuitValido)
-    .withMessage('El CUIT no es válido. Revisá los números.'),
   body('emailContacto').optional({ values: 'falsy' }).isEmail().withMessage('El mail de contacto no es válido.'),
   body(['esSocia', 'pendienteRevision']).optional().isBoolean().withMessage('Valor no válido.'),
 ];
 
+// El CUIT es obligatorio: identifica a la empresa cuando alguien lo escribe en el formulario de inscripción
+// (para saber si ya está cargada y si es socia). Al editar, solo se valida si viene en el pedido.
+const cuitRule = (opcional) => {
+  const regla = body('cuit');
+  return (opcional ? regla.optional() : regla)
+    .custom((valor) => String(valor ?? '').trim() !== '')
+    .withMessage('El CUIT es obligatorio.')
+    .bail()
+    .custom(cuitValido)
+    .withMessage('El CUIT no es válido. Revisá los números.');
+};
+
 const createRules = [
+  cuitRule(false),
   body('nombre').trim().notEmpty().withMessage('El nombre es obligatorio.'),
   body('nombre').isLength({ max: 200 }).withMessage('El nombre es demasiado largo.'),
   ...commonRules,
 ];
 
 const updateRules = [
+  cuitRule(true),
   body('nombre').optional().trim().notEmpty().withMessage('El nombre no puede quedar vacío.'),
   ...commonRules,
 ];
