@@ -13,6 +13,7 @@ import {
   alternar,
   clasesRequeridas,
   configCertificado,
+  MODELOS_CERTIFICADO,
   linkInscripcion,
   tieneCosto,
   valoresIniciales,
@@ -90,6 +91,14 @@ function CapacitacionForm() {
   };
 
   const certificado = configCertificado(form.certificadoConfig, firmantes);
+  const cambiarModelo = (modelo) => {
+    setForm((actual) => ({
+      ...actual,
+      certificadoConfig: { ...configCertificado(actual.certificadoConfig, firmantes), modelo },
+    }));
+    setAviso('');
+  };
+  const modeloElegido = MODELOS_CERTIFICADO.find((m) => m.valor === certificado.modelo) || MODELOS_CERTIFICADO[0];
   const cambiarCertificado = (tipo, id, todos) => {
     setForm((actual) => {
       const config = configCertificado(actual.certificadoConfig, firmantes);
@@ -383,6 +392,23 @@ function CapacitacionForm() {
           <fieldset className="cap-form__seccion">
             <legend>Certificado</legend>
             <div className="cap-form__ancho">
+              <span className="campo__etiqueta">Modelo</span>
+              <div className="cap-form__opciones">
+                {MODELOS_CERTIFICADO.map((m) => (
+                  <label key={m.valor} className="casilla">
+                    <input
+                      type="radio"
+                      name="modeloCertificado"
+                      checked={certificado.modelo === m.valor}
+                      onChange={() => cambiarModelo(m.valor)}
+                    />
+                    {m.texto}
+                  </label>
+                ))}
+              </div>
+              <p className="campo__ayuda">{modeloElegido.ayuda}</p>
+            </div>
+            <div className="cap-form__ancho">
               <span className="campo__etiqueta">Firmantes</span>
               {firmantes.length === 0 ? (
                 <p className="campo__ayuda">
@@ -403,7 +429,7 @@ function CapacitacionForm() {
                 </div>
               )}
             </div>
-            {logos.length > 0 && (
+            {logos.length > 0 && certificado.modelo === 'general' && (
               <div className="cap-form__ancho">
                 <span className="campo__etiqueta">Logos adicionales</span>
                 <div className="cap-form__opciones">
@@ -420,10 +446,7 @@ function CapacitacionForm() {
                 </div>
               </div>
             )}
-            <p className="campo__ayuda cap-form__ancho">
-              El logo del CCIRR va siempre. Hasta 4 firmantes.
-              {!esNueva && ' La vista previa muestra lo último guardado.'}
-            </p>
+            {!esNueva && <p className="campo__ayuda cap-form__ancho">La vista previa muestra lo último guardado.</p>}
             {!esNueva && (
               <div className="cap-form__ancho">
                 <button type="button" className="boton boton--secundario boton--chico" onClick={verVistaPrevia}>

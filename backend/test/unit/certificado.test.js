@@ -64,3 +64,55 @@ test('resolverCertificado: por defecto o según la configuración, en orden', ()
     ['x'],
   );
 });
+
+test('textoDiasDelMes: como en los modelos UNRaf y CAME', async () => {
+  const { textoDiasDelMes } = await import('../../src/utils/certificado.js');
+  assert.equal(textoDiasDelMes('2026-11-25'), 'a los 25 días del mes de noviembre de 2026');
+  assert.equal(textoDiasDelMes('2026-10-29', { conArticulo: true }), 'a los 29 días del mes de octubre del 2026');
+  assert.equal(textoDiasDelMes('2026-12-01'), 'al primer día del mes de diciembre de 2026');
+});
+
+test('textoModalidad según las clases', async () => {
+  const { textoModalidad } = await import('../../src/utils/certificado.js');
+  assert.equal(textoModalidad([{ modalidad: 'presencial' }, {}]), 'presencial');
+  assert.equal(textoModalidad([{ modalidad: 'virtual' }]), 'virtual');
+  assert.equal(textoModalidad([{ modalidad: 'virtual' }, { modalidad: 'presencial' }]), 'híbrido');
+  assert.equal(textoModalidad([{ modalidad: 'hibrida' }]), 'híbrido');
+});
+
+test('resolverCertificado: modelo elegido, o general si falta o no existe', async () => {
+  const { resolverCertificado } = await import('../../src/utils/certificado.js');
+  assert.equal(resolverCertificado({ certificadoConfig: null }, [], []).modelo, 'general');
+  assert.equal(resolverCertificado({ certificadoConfig: { modelo: 'unraf' } }, [], []).modelo, 'unraf');
+  assert.equal(resolverCertificado({ certificadoConfig: { modelo: 'otro' } }, [], []).modelo, 'general');
+  assert.equal(resolverCertificado({ certificadoConfig: { firmantes: [] } }, [], []).modelo, 'general');
+});
+
+test('generarCertificadoPdf: arma un PDF con cada modelo', async () => {
+  const { PassThrough } = await import('node:stream');
+  const { generarCertificadoPdf } = await import('../../src/services/certificadoPdf.service.js');
+  for (const modelo of ['general', 'unraf', 'came']) {
+    const salida = new PassThrough();
+    const partes = [];
+    salida.on('data', (p) => partes.push(p));
+    const fin = new Promise((ok) => salida.on('end', ok));
+    generarCertificadoPdf(
+      {
+        modelo,
+        nombre: 'Ana',
+        apellido: 'Gómez',
+        codigo: 'CCIRR-26-AAAAAA',
+        urlValidacion: 'https://x/validar/CCIRR-26-AAAAAA',
+        capacitacion: { nombre: 'Ventas' },
+        clases: [{ fecha: '2026-11-20', horaInicio: '18:00', horaFin: '21:00', modalidad: 'presencial' }],
+        firmantes: [{ nombre: 'Uno', cargo: 'Presidente' }],
+        logos: [],
+      },
+      salida,
+    );
+    await fin;
+    const pdf = Buffer.concat(partes);
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-', modelo);
+    assert.ok(pdf.length > 5000, modelo);
+  }
+});

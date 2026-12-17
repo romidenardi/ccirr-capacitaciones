@@ -88,7 +88,8 @@ test('configCertificado usa los firmantes por defecto si no hay configuración',
     { id: 'a', porDefecto: true },
     { id: 'b', porDefecto: false },
   ];
-  assert.deepEqual(configCertificado(null, firmantes), { firmantes: ['a'], logos: [] });
+  assert.deepEqual(configCertificado(null, firmantes), { modelo: 'general', firmantes: ['a'], logos: [] });
+  assert.equal(configCertificado({ modelo: 'came', firmantes: [], logos: [] }, firmantes).modelo, 'came');
   assert.deepEqual(configCertificado({ firmantes: ['b'], logos: [] }, firmantes).firmantes, ['b']);
 });
 

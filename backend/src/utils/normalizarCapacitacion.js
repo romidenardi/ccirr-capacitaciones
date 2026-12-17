@@ -1,3 +1,4 @@
+import { modeloValido } from './certificado.js';
 import { resolverCampos } from './camposFormulario.js';
 
 // Limpia los datos que llegan del formulario antes de guardarlos.
@@ -52,10 +53,11 @@ export const normalizarCapacitacion = (datos, actual = {}) => {
     limpio.camposFormulario = resolverCampos({ ...anterior, ...limpio });
   }
 
-  // Certificado: solo listas de ids (firmantes en el orden elegido, logos)
+  // Certificado: el modelo y listas de ids (firmantes en el orden elegido, logos)
   if ('certificadoConfig' in limpio && limpio.certificadoConfig) {
     const ids = (lista) => (Array.isArray(lista) ? lista.filter((x) => typeof x === 'string').slice(0, 10) : []);
     limpio.certificadoConfig = {
+      modelo: modeloValido(limpio.certificadoConfig.modelo),
       firmantes: ids(limpio.certificadoConfig.firmantes),
       logos: ids(limpio.certificadoConfig.logos),
     };

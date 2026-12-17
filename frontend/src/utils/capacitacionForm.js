@@ -121,8 +121,31 @@ export const tieneCosto = (form) =>
   Number(form.costoSocios) > 0 || (!form.exclusivoSocios && Number(form.costoNoSocios) > 0);
 
 // Firmantes y logos elegidos, o los firmantes por defecto si la capacitación todavía no tiene configuración
-export const configCertificado = (config, firmantes) =>
-  config ?? { firmantes: firmantes.filter((f) => f.porDefecto).map((f) => f.id), logos: [] };
+// Modelos de certificado: el del CCIRR y los de capacitaciones con otras instituciones
+export const MODELOS_CERTIFICADO = [
+  {
+    valor: 'general',
+    texto: 'General del CCIRR',
+    ayuda: 'Con el logo del CCIRR y los logos adicionales que elijas. Hasta 4 firmantes.',
+  },
+  {
+    valor: 'unraf',
+    texto: 'UNRaf',
+    ayuda:
+      'El formato de las capacitaciones con la Universidad Nacional de Rafaela: logos de la UNRaf y del CCIRR. Hasta 3 firmantes (en general, Rector UNRaf y Presidente CCIRR).',
+  },
+  {
+    valor: 'came',
+    texto: 'CAME',
+    ayuda:
+      'El formato de las capacitaciones de CAME: lo certifica CAME, con su logo. Hasta 3 firmantes (en general, las autoridades de CAME).',
+  },
+];
+
+export const configCertificado = (config, firmantes) => ({
+  modelo: 'general',
+  ...(config ?? { firmantes: firmantes.filter((f) => f.porDefecto).map((f) => f.id), logos: [] }),
+});
 
 // Agrega o quita un id de la lista, respetando el orden en que aparecen los firmantes
 export const alternar = (lista, id, todos) => {

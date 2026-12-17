@@ -73,15 +73,36 @@ export const textoPeriodo = (clases) => {
   return `entre el ${inicio} y el ${fechaTexto(hasta)}`;
 };
 
-// Qué firmantes y logos lleva el certificado de una capacitación.
-// Sin configuración: los firmantes marcados "por defecto" y ningún logo adicional.
+// "a los 25 días del mes de noviembre de 2026" (el día 1: "al primer día del mes de...").
+// El modelo UNRaf dice "del 2026": conArticulo agrega ese "del".
+export const textoDiasDelMes = (iso, { conArticulo = false } = {}) => {
+  const { anio, mes, dia } = partes(iso);
+  const dias = dia === 1 ? 'al primer día' : `a los ${dia} días`;
+  return `${dias} del mes de ${mes} ${conArticulo ? 'del' : 'de'} ${anio}`;
+};
+
+// Modalidad de la capacitación según sus clases: "presencial", "virtual" o "híbrido"
+export const textoModalidad = (clases) => {
+  const modalidades = new Set(clases.map((c) => c.modalidad || 'presencial'));
+  if (modalidades.size === 1 && modalidades.has('presencial')) return 'presencial';
+  if (modalidades.size === 1 && modalidades.has('virtual')) return 'virtual';
+  return 'híbrido';
+};
+
+// Modelos de certificado: el general del CCIRR y los de capacitaciones con otras instituciones
+export const MODELOS_CERTIFICADO = ['general', 'unraf', 'came'];
+export const modeloValido = (modelo) => (MODELOS_CERTIFICADO.includes(modelo) ? modelo : 'general');
+
+// Qué modelo, firmantes y logos lleva el certificado de una capacitación.
+// Sin configuración: modelo general, los firmantes marcados "por defecto" y ningún logo adicional.
 export const resolverCertificado = (capacitacion, firmantes, logos) => {
   const config = capacitacion.certificadoConfig;
-  if (!config) return { firmantes: firmantes.filter((f) => f.porDefecto), logos: [] };
+  if (!config) return { modelo: 'general', firmantes: firmantes.filter((f) => f.porDefecto), logos: [] };
   const porId = (lista) => new Map(lista.map((x) => [x.id, x]));
   const f = porId(firmantes);
   const l = porId(logos);
   return {
+    modelo: modeloValido(config.modelo),
     firmantes: (config.firmantes || []).map((id) => f.get(id)).filter(Boolean),
     logos: (config.logos || []).map((id) => l.get(id)).filter(Boolean),
   };

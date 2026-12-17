@@ -52,7 +52,7 @@ export const datosDeCapacitacion = async (capacitacion) => {
   const firmantes = await Firmante.findAll({ order: [['createdAt', 'ASC']] });
   const logos = await Logo.findAll({ order: [['createdAt', 'ASC']] });
   const config = resolverCertificado(capacitacion, firmantes, logos);
-  return { capacitacion, clases, firmantes: config.firmantes, logos: config.logos };
+  return { capacitacion, clases, modelo: config.modelo, firmantes: config.firmantes, logos: config.logos };
 };
 
 // Lo que el PDF toma de cada persona
