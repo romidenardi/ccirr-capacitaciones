@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leerCampos } from '../../src/controllers/publico.controller.js';
+import { leerCampos, leerPersona } from '../../src/controllers/publico.controller.js';
+import { resolverCampos } from '../../src/utils/camposFormulario.js';
 
 const todo = {
   telefono: 'opcional',
@@ -77,4 +78,43 @@ test('leerOrganizacion controla la organización y "cómo te enteraste" una sola
     null,
   );
   assert.equal(leerOrganizacion({ comoSeEntero: 'mail' }, todo).comoSeEntero, 'mail');
+});
+
+// CUIL válido a partir de un prefijo y un DNI (calcula el dígito verificador)
+const cuilDe = (prefijo, dni) => {
+  const base = `${prefijo}${String(dni).padStart(8, '0')}`;
+  const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+  const resto = 11 - (pesos.reduce((t, p, i) => t + p * Number(base[i]), 0) % 11);
+  return `${base}${resto === 11 ? 0 : resto === 10 ? 9 : resto}`;
+};
+
+test('CUIL: no se pide por defecto', () => {
+  assert.equal(resolverCampos({}).cuil, 'no_pedir');
+  const p = leerPersona(
+    { nombre: 'Ana', apellido: 'Gómez', email: 'a@x.com', cuil: '20-30111222-3' },
+    resolverCampos({ camposFormulario: { telefono: 'no_pedir', cargo: 'no_pedir' } }),
+  );
+  assert.equal(p.cuil, null);
+});
+
+test('CUIL: obligatorio, formato, dígito verificador y coincidencia con el DNI', () => {
+  const campos = resolverCampos({
+    camposFormulario: { cuil: 'obligatorio', dni: 'opcional', telefono: 'no_pedir', cargo: 'no_pedir' },
+  });
+  const base = { nombre: 'Ana', apellido: 'Gómez', email: 'a@x.com' };
+  assert.throws(() => leerPersona(base, campos), /Escribí tu CUIL/);
+  assert.throws(() => leerPersona(base, campos, 2), /Persona 2: falta el CUIL/);
+  const valido = cuilDe('27', 30111222);
+  const conGuiones = `${valido.slice(0, 2)}-${valido.slice(2, 10)}-${valido.slice(10)}`;
+  assert.equal(leerPersona({ ...base, cuil: conGuiones }, campos).cuil, valido);
+  assert.equal(leerPersona({ ...base, cuil: valido, dni: '30111222' }, campos).cuil, valido);
+  assert.equal(leerPersona({ ...base, cuil: cuilDe('20', 8111222), dni: '8111222' }, campos).dni, '8111222');
+  const malDigito = `${valido.slice(0, 10)}${(Number(valido[10]) + 1) % 10}`;
+  assert.throws(() => leerPersona({ ...base, cuil: malDigito }, campos), /El CUIL no es válido/);
+  assert.throws(() => leerPersona({ ...base, cuil: cuilDe('30', 30111222) }, campos), /El CUIL no es válido/);
+  assert.throws(() => leerPersona({ ...base, cuil: valido, dni: '30111223' }, campos), /no coincide con el DNI/);
+  assert.throws(
+    () => leerPersona({ ...base, cuil: valido, dni: '30111223' }, campos, 3),
+    /Persona 3: El CUIL no coincide/,
+  );
 });

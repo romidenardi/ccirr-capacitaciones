@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolverCampos, requiereOrganizacion, etiqueta } from '../src/utils/camposFormulario.js';
+import { CAMPOS, resolverCampos, requiereOrganizacion, etiqueta } from '../src/utils/camposFormulario.js';
 
 test('resolverCampos aplica valores por defecto y la regla de la organización', () => {
   assert.equal(resolverCampos({}).telefono, 'obligatorio');
@@ -16,4 +16,11 @@ test('requiereOrganizacion y etiqueta', () => {
   assert.equal(requiereOrganizacion({ exclusivoSocios: true }), true);
   assert.equal(etiqueta('DNI', 'opcional'), 'DNI (opcional)');
   assert.equal(etiqueta('DNI', 'obligatorio'), 'DNI');
+});
+
+test('CUIL: aparece debajo del DNI y no se pide por defecto', () => {
+  const orden = CAMPOS.map((c) => c.campo);
+  assert.equal(orden.indexOf('cuil'), orden.indexOf('dni') + 1);
+  assert.equal(resolverCampos({}).cuil, 'no_pedir');
+  assert.equal(resolverCampos({ camposFormulario: { cuil: 'obligatorio' } }).cuil, 'obligatorio');
 });

@@ -3,6 +3,7 @@
 export const CAMPOS = [
   { campo: 'telefono', texto: 'Teléfono' },
   { campo: 'dni', texto: 'DNI' },
+  { campo: 'cuil', texto: 'CUIL' },
   { campo: 'fechaNacimiento', texto: 'Fecha de nacimiento' },
   { campo: 'organizacion', texto: 'Organización (CUIT, nombre y si es socia)' },
   { campo: 'cargo', texto: 'Cargo' },
@@ -19,6 +20,7 @@ export const MODOS = [
 export const CAMPOS_POR_DEFECTO = {
   telefono: 'obligatorio',
   dni: 'opcional',
+  cuil: 'no_pedir',
   fechaNacimiento: 'opcional',
   organizacion: 'obligatorio',
   cargo: 'obligatorio',

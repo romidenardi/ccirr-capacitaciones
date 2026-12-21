@@ -21,6 +21,7 @@ const Inscripcion = sequelize.define(
     cuit: { type: DataTypes.STRING(11), allowNull: true },
     cargo: { type: DataTypes.STRING(120), allowNull: true },
     dni: { type: DataTypes.STRING(15), allowNull: true },
+    cuil: { type: DataTypes.STRING(11), allowNull: true },
     fechaNacimiento: { type: DataTypes.DATEONLY, allowNull: true },
     telefono: { type: DataTypes.STRING(40), allowNull: true },
     email: { type: DataTypes.STRING(200), allowNull: false, validate: { isEmail: true } },

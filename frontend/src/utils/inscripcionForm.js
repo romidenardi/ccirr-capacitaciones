@@ -12,6 +12,7 @@ export const personaVacia = () => ({
   email: '',
   telefono: '',
   dni: '',
+  cuil: '',
   fechaNacimiento: '',
   cargo: '',
   restriccionAlimentaria: '',

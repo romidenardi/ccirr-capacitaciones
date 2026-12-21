@@ -116,7 +116,7 @@ const listar = async (capacitacionId, { q = '', pago = '' } = {}) => {
   const where = { capacitacionId, ...(FILTROS_PAGO[pago] || {}) };
   const texto = String(q).trim();
   if (texto) {
-    where[Op.or] = ['nombre', 'apellido', 'email', 'organizacion', 'dni'].map((campo) => ({
+    where[Op.or] = ['nombre', 'apellido', 'email', 'organizacion', 'dni', 'cuil'].map((campo) => ({
       [campo]: { [Op.like]: `%${texto}%` },
     }));
   }
@@ -225,6 +225,7 @@ export const createInscripcion = asyncHandler(async (req, res) => {
         cuit,
         cargo: opcional(b.cargo),
         dni: opcional(b.dni),
+        cuil: soloDigitos(b.cuil) || null,
         fechaNacimiento: opcional(b.fechaNacimiento),
         telefono: opcional(b.telefono),
         email,
@@ -253,6 +254,7 @@ const CAMPOS_EDITABLES = [
   'organizacion',
   'cargo',
   'dni',
+  'cuil',
   'fechaNacimiento',
   'telefono',
   'email',
@@ -270,6 +272,7 @@ export const updateInscripcion = asyncHandler(async (req, res) => {
 
   for (const campo of ['dni', 'fechaNacimiento', 'comoSeEntero'])
     if (campo in data) data[campo] = opcional(data[campo]);
+  if ('cuil' in data) data.cuil = soloDigitos(data.cuil) || null;
   for (const campo of ['nombre', 'apellido', 'organizacion', 'cargo', 'telefono']) {
     if (campo in data) data[campo] = String(data[campo]).trim();
   }

@@ -409,6 +409,11 @@ function DatosPersona({ titulo, persona, campos, onCambio, onQuitar }) {
           <input name="dni" value={persona.dni} onChange={cambiar} inputMode="numeric" placeholder="Solo números" />
         </Campo>
       )}
+      {ver('cuil') && (
+        <Campo etiqueta={etiqueta('CUIL', campos.cuil)}>
+          <input name="cuil" value={persona.cuil} onChange={cambiar} inputMode="numeric" placeholder="20-12345678-9" />
+        </Campo>
+      )}
       {ver('fechaNacimiento') && (
         <Campo etiqueta={etiqueta('Fecha de nacimiento', campos.fechaNacimiento)}>
           <input type="date" name="fechaNacimiento" value={persona.fechaNacimiento} onChange={cambiar} />

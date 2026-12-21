@@ -16,7 +16,7 @@ import {
 import { validate } from '../middlewares/validate.middleware.js';
 import { requireAuth, requireAuthDocente, accesoCapacitacion } from '../middlewares/auth.middleware.js';
 import { subirComprobante as recibirArchivo } from '../config/multer.js';
-import { cuitValido } from '../utils/cuit.js';
+import { cuilCoincideConDni, cuilValido, cuitValido } from '../utils/cuit.js';
 import { CANALES } from '../models/inscripcion.model.js';
 import { RESTRICCIONES } from '../utils/camposFormulario.js';
 
@@ -37,6 +37,14 @@ const datosRules = (obligatorio) => {
       .optional({ values: 'falsy' })
       .matches(/^\d{7,9}$/)
       .withMessage('El DNI tiene que tener solo números (7 u 8 dígitos).'),
+    body('cuil')
+      .optional({ values: 'falsy' })
+      .custom(cuilValido)
+      .withMessage('El CUIL no es válido. Revisá los números.'),
+    body('cuil')
+      .optional({ values: 'falsy' })
+      .custom((cuil, { req }) => !req.body.dni || cuilCoincideConDni(cuil, req.body.dni))
+      .withMessage('El CUIL no coincide con el DNI. Revisá los dos.'),
     body('fechaNacimiento')
       .optional({ values: 'falsy' })
       .isISO8601()

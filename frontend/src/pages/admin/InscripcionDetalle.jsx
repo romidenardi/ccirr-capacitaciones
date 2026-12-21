@@ -469,6 +469,10 @@ function InscripcionDetalle() {
             <input name="dni" value={form.dni} onChange={cambiar} inputMode="numeric" />
           </label>
           <label className="campo">
+            <span className="campo__etiqueta">CUIL</span>
+            <input name="cuil" value={form.cuil} onChange={cambiar} inputMode="numeric" placeholder="20-12345678-9" />
+          </label>
+          <label className="campo">
             <span className="campo__etiqueta">Fecha de nacimiento</span>
             <input type="date" name="fechaNacimiento" value={form.fechaNacimiento} onChange={cambiar} />
           </label>

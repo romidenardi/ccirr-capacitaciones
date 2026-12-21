@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { Capacitacion, Clase, Empresa, Inscripcion, Material, sequelize } from '../models/index.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
-import { soloDigitos } from '../utils/cuit.js';
+import { cuilCoincideConDni, cuilValido, soloDigitos } from '../utils/cuit.js';
 import { detectarTipo, guardarArchivo, borrarArchivo } from '../utils/archivos.js';
 import { montoAPagar, estadoPagoInicial, generarToken } from '../utils/inscripcion.js';
 import { empresaParaCuit } from '../services/empresas.service.js';
@@ -83,6 +83,7 @@ export const buscarEmpresaPorCuit = asyncHandler(async (req, res) => {
 const FALTA = {
   telefono: 'Escribí un teléfono.',
   dni: 'Escribí tu DNI.',
+  cuil: 'Escribí tu CUIL.',
   fechaNacimiento: 'Completá tu fecha de nacimiento.',
   organizacion: 'Completá el CUIT y el nombre de la organización.',
   cargo: 'Escribí tu cargo.',
@@ -97,6 +98,7 @@ const FALTA_OTRA = {
   email: 'el mail no es válido.',
   telefono: 'falta el teléfono.',
   dni: 'falta el DNI.',
+  cuil: 'falta el CUIL.',
   fechaNacimiento: 'falta la fecha de nacimiento.',
   cargo: 'falta el cargo.',
   restriccionAlimentaria: 'falta indicar si tiene alguna restricción alimentaria.',
@@ -111,7 +113,7 @@ const FALTA_PRIMERA = {
 
 const texto = (valor) => (valor && String(valor).trim() ? String(valor).trim().replace(/\s+/g, ' ') : null);
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CAMPOS_PERSONA = ['telefono', 'dni', 'fechaNacimiento', 'cargo', 'restriccionAlimentaria'];
+const CAMPOS_PERSONA = ['telefono', 'dni', 'cuil', 'fechaNacimiento', 'cargo', 'restriccionAlimentaria'];
 
 // Datos de una persona: solo los campos que pide esta capacitación, controlando obligatorios y formato.
 // numero: 1 para quien completa el formulario; 2, 3… para las personas agregadas.
@@ -126,6 +128,7 @@ export const leerPersona = (datos, campos, numero = 1) => {
     email: texto(datos.email)?.toLowerCase() ?? null,
     telefono: texto(datos.telefono),
     dni: texto(datos.dni),
+    cuil: soloDigitos(datos.cuil) || null,
     fechaNacimiento: texto(datos.fechaNacimiento),
     cargo: texto(datos.cargo),
     restriccionAlimentaria: texto(datos.restriccionAlimentaria),
@@ -146,6 +149,10 @@ export const leerPersona = (datos, campos, numero = 1) => {
     throw httpError(`${prefijo}El nombre o el apellido es demasiado largo.`);
   if (p.dni && !/^\d{7,9}$/.test(p.dni)) {
     throw httpError(`${prefijo}El DNI tiene que tener solo números (7 u 8 dígitos).`);
+  }
+  if (p.cuil && !cuilValido(p.cuil)) throw httpError(`${prefijo}El CUIL no es válido. Revisá los números.`);
+  if (p.cuil && p.dni && !cuilCoincideConDni(p.cuil, p.dni)) {
+    throw httpError(`${prefijo}El CUIL no coincide con el DNI. Revisá los dos.`);
   }
   if (p.fechaNacimiento && Number.isNaN(Date.parse(p.fechaNacimiento))) {
     throw httpError(`${prefijo}La fecha de nacimiento no es válida.`);
@@ -213,11 +220,11 @@ export const leerPersonas = (body, campos) => {
 // Lectura completa de una sola persona (se mantiene por compatibilidad y para las pruebas)
 export const leerCampos = (body, campos) => {
   const org = leerOrganizacion(body, campos);
-  const { restriccionAlimentaria, restriccionOtra, telefono, dni, fechaNacimiento, cargo } = leerPersona(
+  const { restriccionAlimentaria, restriccionOtra, telefono, dni, cuil, fechaNacimiento, cargo } = leerPersona(
     { nombre: 'x', apellido: 'x', email: 'x@x.com', ...body },
     campos,
   );
-  return { ...org, telefono, dni, fechaNacimiento, cargo, restriccionAlimentaria, restriccionOtra };
+  return { ...org, telefono, dni, cuil, fechaNacimiento, cargo, restriccionAlimentaria, restriccionOtra };
 };
 
 export const crearInscripcion = asyncHandler(async (req, res) => {

@@ -83,7 +83,7 @@ function Inscriptos() {
             type="search"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Nombre, mail, organización o DNI"
+            placeholder="Nombre, mail, organización, DNI o CUIL"
           />
         </label>
         <label className="campo">

@@ -6,6 +6,7 @@ export const MODOS = ['no_pedir', 'opcional', 'obligatorio'];
 export const CAMPOS_CONFIGURABLES = [
   'telefono',
   'dni',
+  'cuil',
   'fechaNacimiento',
   'organizacion',
   'cargo',
@@ -13,10 +14,12 @@ export const CAMPOS_CONFIGURABLES = [
   'restriccionAlimentaria',
 ];
 
-// Lo que se pedía antes de que existiera la configuración, más la restricción alimentaria como opcional
+// Lo que se pedía antes de que existiera la configuración, más la restricción alimentaria como opcional.
+// El CUIL se sumó después: no se pide salvo que la capacitación lo elija.
 export const CAMPOS_POR_DEFECTO = {
   telefono: 'obligatorio',
   dni: 'opcional',
+  cuil: 'no_pedir',
   fechaNacimiento: 'opcional',
   organizacion: 'obligatorio',
   cargo: 'obligatorio',

@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs';
 import { ESTADOS_VISIBLES } from '../utils/inscripcion.js';
 import { textoRestriccion } from '../utils/camposFormulario.js';
+import { formatearCuil } from '../utils/cuit.js';
 
 const CANALES = {
   mail: 'Mail del CCIRR',
@@ -24,6 +25,7 @@ export const generarExcelInscriptos = async ({ capacitacion, clases, inscripcion
     { header: 'Apellido', key: 'apellido', width: 18 },
     { header: 'Nombre', key: 'nombre', width: 18 },
     { header: 'DNI', key: 'dni', width: 12 },
+    { header: 'CUIL', key: 'cuil', width: 15 },
     { header: 'Mail', key: 'email', width: 28 },
     { header: 'Teléfono', key: 'telefono', width: 16 },
     { header: 'Organización', key: 'organizacion', width: 28 },
@@ -48,6 +50,7 @@ export const generarExcelInscriptos = async ({ capacitacion, clases, inscripcion
       apellido: i.apellido,
       nombre: i.nombre,
       dni: i.dni || '',
+      cuil: formatearCuil(i.cuil),
       email: i.email,
       telefono: i.telefono || '',
       organizacion: i.organizacion || '',
