@@ -1,6 +1,7 @@
 import pkg from 'sequelize';
 const { Op } = pkg;
 import { Empresa, Inscripcion, Capacitacion } from '../models/index.js';
+import { importarSocios, planillaModelo } from '../services/importarSocios.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
 import { pick } from '../utils/pick.js';
@@ -127,4 +128,20 @@ export const enviarAccesoEmpresa = asyncHandler(async (req, res) => {
   if (!empresa.emailContacto) throw httpError('Cargá el mail de contacto de la empresa para enviarle el acceso.');
   await enviarAcceso(empresa.id, { renovar: req.body.renovar === true });
   res.status(202).json({ enviadoA: empresa.emailContacto });
+});
+
+// ---------- Importar el padrón de socios desde Excel ----------
+
+// Sin confirmar: vista previa (qué se crea, qué se actualiza y qué filas tienen errores). Con confirmar=true: importa.
+export const importarPadron = asyncHandler(async (req, res) => {
+  if (!req.file) throw httpError('Elegí el Excel con los socios.');
+  const confirmar = String(req.body.confirmar) === 'true';
+  res.json(await importarSocios(req.file.buffer, { confirmar }));
+});
+
+export const descargarModeloPadron = asyncHandler(async (req, res) => {
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', 'attachment; filename="socios-modelo.xlsx"');
+  await planillaModelo().xlsx.write(res);
+  res.end();
 });

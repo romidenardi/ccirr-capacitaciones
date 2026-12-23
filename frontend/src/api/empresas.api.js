@@ -10,3 +10,12 @@ export const enviarAccesoEmpresa = (id, renovar = false) =>
   api.post(`/empresas/${id}/acceso`, { renovar }).then((res) => res.data);
 export const getZipEmpresa = (id) =>
   api.get(`/empresas/${id}/certificados/zip`, { responseType: 'blob' }).then((res) => res.data);
+// Padrón de socios desde Excel: sin confirmar devuelve la vista previa; con confirmar, importa
+export const importarSocios = (planilla, confirmar) => {
+  const datos = new FormData();
+  datos.append('planilla', planilla);
+  datos.append('confirmar', String(confirmar));
+  return api.post('/empresas/importar', datos).then((res) => res.data);
+};
+export const getModeloSocios = () =>
+  api.get('/empresas/importar/modelo', { responseType: 'blob' }).then((res) => res.data);

@@ -1,0 +1,63 @@
+/* Importar socios desde Excel */
+
+.importar__intro {
+  max-width: 46rem;
+}
+
+.importar__paso {
+  margin: 1.5rem 0;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.importar__paso h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+.importar__paso h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.importar__columnas {
+  margin: 0 0 0.75rem;
+}
+
+.importar__archivo {
+  max-width: 28rem;
+  margin-bottom: 1rem;
+}
+
+.importar__resumen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.importar__resumen .estado {
+  min-width: 2.5rem;
+  margin-right: 0.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.importar__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.5rem;
+}
+
+.importar__listo p {
+  margin: 0 0 0.5rem;
+}
+
+.importar__listo p:last-child {
+  margin-bottom: 0;
+}

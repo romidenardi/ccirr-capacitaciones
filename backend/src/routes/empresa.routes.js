@@ -8,8 +8,11 @@ import {
   updateEmpresa,
   deleteEmpresa,
   enviarAccesoEmpresa,
+  importarPadron,
+  descargarModeloPadron,
 } from '../controllers/empresa.controller.js';
 import { zipEmpresa } from '../controllers/certificado.controller.js';
+import { subirPlanilla } from '../config/multer.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { cuitValido } from '../utils/cuit.js';
@@ -52,6 +55,9 @@ router.use(requireAuth);
 
 router.get('/', listEmpresas);
 router.get('/rubros', listRubros);
+// Padrón de socios desde Excel (antes de '/:id' para que no se confunda con un id)
+router.get('/importar/modelo', descargarModeloPadron);
+router.post('/importar', subirPlanilla, importarPadron);
 router.get('/:id', getEmpresa);
 router.post('/', createRules, validate, createEmpresa);
 router.put('/:id', updateRules, validate, updateEmpresa);

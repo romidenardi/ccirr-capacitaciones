@@ -22,6 +22,7 @@ import MiInscripcion from '../pages/asistentes/MiInscripcion.jsx';
 import AccesoEmpresas from '../pages/empresas/Empresas.jsx';
 import Empresas from '../pages/admin/Empresas.jsx';
 import EmpresaForm from '../pages/admin/EmpresaForm.jsx';
+import ImportarSocios from '../pages/admin/ImportarSocios.jsx';
 import NoEncontrada from '../pages/NoEncontrada.jsx';
 
 function AppRoutes() {
@@ -60,6 +61,7 @@ function AppRoutes() {
             <Route path="/admin/capacitaciones/:id/encuesta" element={<Encuesta />} />
             <Route path="/admin/empresas" element={<Empresas />} />
             <Route path="/admin/empresas/nueva" element={<EmpresaForm />} />
+            <Route path="/admin/empresas/importar" element={<ImportarSocios />} />
             <Route path="/admin/empresas/:id" element={<EmpresaForm />} />
           </Route>
         </Route>

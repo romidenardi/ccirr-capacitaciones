@@ -273,3 +273,10 @@ a {
 .tabla__acciones a + a {
   margin-left: 1rem;
 }
+
+/* Varios botones a la derecha del título */
+.encabezado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

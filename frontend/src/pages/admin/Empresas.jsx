@@ -33,9 +33,14 @@ function Empresas() {
     <section>
       <div className="encabezado">
         <h1>Empresas</h1>
-        <Link to="/admin/empresas/nueva" className="boton">
-          Nueva empresa
-        </Link>
+        <div className="encabezado__acciones">
+          <Link to="/admin/empresas/importar" className="boton boton--secundario">
+            Importar socios desde Excel
+          </Link>
+          <Link to="/admin/empresas/nueva" className="boton">
+            Nueva empresa
+          </Link>
+        </div>
       </div>
 
       <div className="filtros">
